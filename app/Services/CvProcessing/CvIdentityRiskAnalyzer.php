@@ -1,8 +1,8 @@
 <?php
 
-namespace App\\Services\\CvProcessing;
+namespace App\Services\CvProcessing;
 
-use App\\Models\\CandidateDocument;
+use App\Models\CandidateDocument;
 
 /**
  * Conservative identifier detector. A clean result is NOT proof of anonymity:
@@ -48,13 +48,13 @@ class CvIdentityRiskAnalyzer
             }
         }
 
-        if (preg_match('/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/iu', $text)) {
+        if (preg_match('/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/iu', $text)) {
             $flags[] = 'email_pattern';
         }
-        if (preg_match('/(?:https?:\\/\\/|www\\.)[^\\s<>]+/iu', $text)) {
+        if (preg_match('/(?:https?:\/\/|www\.)[^\s<>]+/iu', $text)) {
             $flags[] = 'url_pattern';
         }
-        if (preg_match('/(?:\\+?\\d[\\d .()\\/-]{7,}\\d)/u', $text)) {
+        if (preg_match('/(?:\+?\d[\d .()\/-]{7,}\d)/u', $text)) {
             $flags[] = 'phone_pattern';
         }
 
@@ -80,7 +80,7 @@ class CvIdentityRiskAnalyzer
 
         try {
             return decrypt($value);
-        } catch (\\Throwable) {
+        } catch (\Throwable) {
             return null;
         }
     }
