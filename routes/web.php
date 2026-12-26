@@ -56,9 +56,14 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/candidat/offres', [CandidateOfferController::class, 'index'])->name('candidate.offers.index');
     Route::get('/candidat/offres/{offer}', [CandidateOfferController::class, 'show'])->whereNumber('offer')->name('candidate.offers.show');
+    Route::post('/candidat/offres/{offer}/postuler', [\\App\\Http\\Controllers\\CandidateApplicationController::class, 'store'])->whereNumber('offer')->middleware('throttle:10,1')->name('candidate.applications.store');
+    Route::get('/candidat/candidatures', [\\App\\Http\\Controllers\\CandidateApplicationController::class, 'index'])->name('candidate.applications.index');
+    Route::post('/candidat/candidatures/{application}/retirer', [\\App\\Http\\Controllers\\CandidateApplicationController::class, 'withdraw'])->whereNumber('application')->middleware('throttle:10,1')->name('candidate.applications.withdraw');
 
     Route::get('/recruteur/tableau-de-bord', [AuthController::class, 'recruiterDashboard'])
         ->name('recruiter.dashboard');
+    Route::get('/recruteur/candidatures', [\\App\\Http\\Controllers\\RecruiterApplicationController::class, 'index'])->middleware('company.verified')->name('recruiter.applications.index');
+    Route::patch('/recruteur/candidatures/{application}/statut', [\\App\\Http\\Controllers\\RecruiterApplicationController::class, 'updateStatus'])->whereNumber('application')->middleware('company.verified')->name('recruiter.applications.status');
 
     Route::prefix('recruteur/offres')->name('recruiter.offers.')->middleware(['company.verified'])->group(function () {
         Route::get('/', [RecruiterOfferController::class, 'index'])->name('index');
