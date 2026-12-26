@@ -1,14 +1,14 @@
 <?php
 
-namespace App\\Http\\Controllers;
+namespace App\Http\Controllers;
 
-use App\\Models\\CandidateDocument;
-use Illuminate\\Http\\RedirectResponse;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\Storage;
-use Illuminate\\Support\\Str;
-use Illuminate\\View\\View;
-use Symfony\\Component\\HttpFoundation\\StreamedResponse;
+use App\Models\CandidateDocument;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class CandidateDocumentController extends Controller
 {
@@ -64,7 +64,7 @@ class CandidateDocumentController extends Controller
             'processing_status' => 'review_required',
         ]);
 
-        \\Illuminate\\Support\\Facades\\DB::table('audit_logs')->insert([
+        \Illuminate\Support\Facades\DB::table('audit_logs')->insert([
             'actor_user_id' => $request->user()->id,
             'action' => 'candidate.cv_uploaded',
             'subject_type' => 'candidate_document',
@@ -102,7 +102,7 @@ class CandidateDocumentController extends Controller
             return back()->withErrors(['cv' => 'La suppression du fichier a échoué. Réessayez plus tard.']);
         }
 
-        \\Illuminate\\Support\\Facades\\DB::table('audit_logs')->insert([
+        \Illuminate\Support\Facades\DB::table('audit_logs')->insert([
             'actor_user_id' => $request->user()->id,
             'action' => 'candidate.cv_deleted',
             'subject_type' => 'candidate_document',
