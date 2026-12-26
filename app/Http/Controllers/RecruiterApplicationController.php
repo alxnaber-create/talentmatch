@@ -37,7 +37,7 @@ class RecruiterApplicationController extends Controller
             'assessment' => ['nullable', 'in:audio_pending,audio_submitted,quiz_pending,quiz_completed,review_pending,review_completed'],
         ]);
 
-        $offers = \\App\\Models\\JobOffer::where('company_id', $company->id)->orderBy('title')->get(['id', 'title']);
+        $offers = \App\Models\JobOffer::where('company_id', $company->id)->orderBy('title')->get(['id', 'title']);
         $query = Application::with([
                 'jobOffer', 'candidateProfile',
                 'cvPublications' => fn ($query) => $query->where('company_id', $company->id)->whereNull('revoked_at'),
