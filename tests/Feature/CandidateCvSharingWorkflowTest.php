@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Services\CvSharingService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class CandidateCvSharingWorkflowTest extends TestCase
