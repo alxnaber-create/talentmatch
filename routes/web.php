@@ -45,7 +45,13 @@ Route::middleware('auth')->group(function () {
         ->middleware('verified')->name('recruiter.dashboard');
 
     Route::prefix('admin')->name('admin.')->middleware(['verified', 'tm.admin'])->group(function () {
+        Route::get('/', [AdminDashboardController::class, 'index'])->name('dashboard');
+        Route::get('/utilisateurs', [AdminUserController::class, 'index'])->name('users.index');
+        Route::patch('/utilisateurs/{user}/statut', [AdminUserController::class, 'updateStatus'])->name('users.status');
         Route::get('/entreprises', [AdminCompanyController::class, 'index'])->name('companies.index');
         Route::patch('/entreprises/{company}/statut', [AdminCompanyController::class, 'updateStatus'])->name('companies.status');
+        Route::get('/offres', [AdminOfferController::class, 'index'])->name('offers.index');
+        Route::patch('/offres/{offer}/statut', [AdminOfferController::class, 'updateStatus'])->name('offers.status');
+        Route::get('/journal-audit', fn () => view('admin.audit', ['logs' => \\Illuminate\\Support\\Facades\\DB::table('audit_logs')->latest('created_at')->paginate(50)]))->name('audit.index');
     });
 });
