@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Application;
 use App\Models\CandidateDocument;
 use App\Models\CandidateProfile;
+use App\Models\PrivacyConsent;
 use App\Notifications\OriginalCvSharedNotification;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -40,9 +41,9 @@ class CvSharingService
             $consent = DB::table('privacy_consents')
                 ->where('candidate_profile_id', $application->candidate_profile_id)
                 ->where('purpose', self::PURPOSE)
-                ->where('policy_version', \\App\\Models\\PrivacyConsent::CV_SHARING_POLICY_VERSION)
-                ->where('policy_text', \\App\\Models\\PrivacyConsent::CV_SHARING_POLICY_TEXT)
-                ->where('policy_hash', \\App\\Models\\PrivacyConsent::currentPolicyHash())
+                ->where('policy_version', PrivacyConsent::CV_SHARING_POLICY_VERSION)
+                ->where('policy_text', PrivacyConsent::CV_SHARING_POLICY_TEXT)
+                ->where('policy_hash', PrivacyConsent::currentPolicyHash())
                 ->where('granted', true)->whereNull('withdrawn_at')
                 ->latest('granted_at')->first();
 
@@ -150,9 +151,9 @@ class CvSharingService
         $consent = DB::table('privacy_consents')
             ->where('candidate_profile_id', $application->candidate_profile_id)
             ->where('purpose', self::PURPOSE)
-            ->where('policy_version', \\App\\Models\\PrivacyConsent::CV_SHARING_POLICY_VERSION)
-            ->where('policy_text', \\App\\Models\\PrivacyConsent::CV_SHARING_POLICY_TEXT)
-            ->where('policy_hash', \\App\\Models\\PrivacyConsent::currentPolicyHash())
+            ->where('policy_version', PrivacyConsent::CV_SHARING_POLICY_VERSION)
+            ->where('policy_text', PrivacyConsent::CV_SHARING_POLICY_TEXT)
+            ->where('policy_hash', PrivacyConsent::currentPolicyHash())
             ->where('granted', true)->whereNull('withdrawn_at')->exists();
 
         abort_unless($grant && $consent && !$application->withdrawn_at && $application->status !== 'withdrawn', 403);
