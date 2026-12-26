@@ -30,11 +30,57 @@ class RecruiterApplicationController extends Controller
     public function index(Request $request): View
     {
         $company = $this->companyFor($request);
-        $applications = Application::with(['jobOffer', 'candidateProfile', 'cvPublications' => fn ($query) => $query->where('company_id', $company->id)->whereNull('revoked_at')])
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:80'],
+            'status' => ['nullable', 'in:submitted,under_review,shortlisted,rejected,hired'],
+            'offer' => ['nullable', 'integer'],
+            'assessment' => ['nullable', 'in:audio_pending,audio_submitted,quiz_pending,quiz_completed,review_pending,review_completed'],
+        ]);
+
+        $offers = \\App\\Models\\JobOffer::where('company_id', $company->id)->orderBy('title')->get(['id', 'title']);
+        $query = Application::with([
+                'jobOffer', 'candidateProfile',
+                'cvPublications' => fn ($query) => $query->where('company_id', $company->id)->whereNull('revoked_at'),
+            ])
             ->whereHas('jobOffer', fn ($q) => $q->where('company_id', $company->id))
-            ->latest('submitted_at')
-            ->paginate(25);
-        return view('recruiter.applications.index', compact('company', 'applications'));
+            ->whereNull('withdrawn_at')
+            ->where('status', '!=', 'withdrawn');
+
+        if (!empty($filters['q'])) {
+            $term = trim($filters['q']);
+            $query->whereHas('candidateProfile', fn ($q) => $q->where('public_id', 'like', '%' . $term . '%'));
+        }
+        if (!empty($filters['status'])) {
+            $query->where('status', $filters['status']);
+        }
+        if (!empty($filters['offer'])) {
+            $query->where('job_offer_id', $filters['offer']);
+        }
+        if (!empty($filters['assessment'])) {
+            $mode = $filters['assessment'];
+            $query->whereHas('candidateProfile.languageAssessment', function ($q) use ($mode, $company) {
+                if ($mode === 'audio_pending') $q->whereNull('audio_submitted_at');
+                if ($mode === 'audio_submitted') $q->whereNotNull('audio_submitted_at');
+                if ($mode === 'quiz_pending') $q->whereNull('quiz_completed_at');
+                if ($mode === 'quiz_completed') $q->whereNotNull('quiz_completed_at');
+                if ($mode === 'review_pending') $q->whereNotExists(function ($sub) use ($company) {
+                    $sub->select(DB::raw(1))->from('application_language_reviews')
+                        ->whereColumn('application_language_reviews.application_id', 'applications.id')
+                        ->where('application_language_reviews.company_id', $company->id);
+                });
+                if ($mode === 'review_completed') $q->whereExists(function ($sub) use ($company) {
+                    $sub->select(DB::raw(1))->from('application_language_reviews')
+                        ->whereColumn('application_language_reviews.application_id', 'applications.id')
+                        ->where('application_language_reviews.company_id', $company->id);
+                });
+            });
+            if (in_array($mode, ['review_pending', 'review_completed'], true)) {
+                $query->whereHas('candidateProfile.languageAssessment');
+            }
+        }
+
+        $applications = $query->latest('submitted_at')->paginate(25)->withQueryString();
+        return view('recruiter.applications.index', compact('company', 'applications', 'offers', 'filters'));
     }
 
     public function scorecard(Request $request, int $application, DeterministicMatchingService $matching): View
