@@ -4,7 +4,23 @@
 <div class="card">
     <span class="pill">Espace recruteur · {{ $company->name }}</span><h1 style="margin-top:14px">Candidatures reçues</h1>
     <p class="muted">Les candidats sont présentés sous identifiant pseudonymisé. Les coordonnées et CV originaux ne sont pas affichés ici.</p>
+
+    <form method="GET" action="{{ route('recruiter.applications.index') }}" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;padding:18px 0">
+        <div class="field"><label for="q">Identifiant candidat</label><input id="q" name="q" value="{{ $filters['q'] ?? '' }}" maxlength="80" placeholder="Ex. FR123456"></div>
+        <div class="field"><label for="status">Statut</label><select id="status" name="status"><option value="">Tous les statuts</option>@foreach(['submitted'=>'Nouvelle','under_review'=>'En examen','shortlisted'=>'Présélectionnée','rejected'=>'Refusée','hired'=>'Recrutée'] as $value=>$label)<option value="{{ $value }}" @selected(($filters['status'] ?? '')===$value)>{{ $label }}</option>@endforeach</select></div>
+        <div class="field"><label for="offer">Offre</label><select id="offer" name="offer"><option value="">Toutes les offres</option>@foreach($offers as $offer)<option value="{{ $offer->id }}" @selected((string)($filters['offer'] ?? '')===(string)$offer->id)>{{ $offer->title }}</option>@endforeach</select></div>
+        <div class="field"><label for="assessment">Évaluation linguistique</label><select id="assessment" name="assessment"><option value="">Tous les états</option>
+            <option value="audio_pending" @selected(($filters['assessment'] ?? '')==='audio_pending')>Audios en attente</option>
+            <option value="audio_submitted" @selected(($filters['assessment'] ?? '')==='audio_submitted')>Audios soumis</option>
+            <option value="quiz_pending" @selected(($filters['assessment'] ?? '')==='quiz_pending')>Quiz en attente</option>
+            <option value="quiz_completed" @selected(($filters['assessment'] ?? '')==='quiz_completed')>Quiz terminé</option>
+            <option value="review_pending" @selected(($filters['assessment'] ?? '')==='review_pending')>Revue humaine à faire</option>
+            <option value="review_completed" @selected(($filters['assessment'] ?? '')==='review_completed')>Revue humaine effectuée</option>
+        </select></div>
+        <div style="display:flex;gap:8px;align-items:end"><button class="btn" type="submit">Filtrer</button><a class="btn btn-secondary" href="{{ route('recruiter.applications.index') }}">Réinitialiser</a></div>
+    </form>
     @if(session('status'))<div class="alert" style="background:#ecfdf3;color:#027a48;padding:12px;border-radius:8px;margin:12px 0">{{ session('status') }}</div>@endif
+    <p class="muted">{{ $applications->total() }} candidature(s) correspondant aux filtres.</p>
     @forelse($applications as $application)
         <div style="padding:18px 0;border-top:1px solid #e4e8f0">
             <div style="display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap">
