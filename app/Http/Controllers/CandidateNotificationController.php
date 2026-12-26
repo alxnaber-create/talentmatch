@@ -13,7 +13,7 @@ class CandidateNotificationController extends Controller
     {
         abort_unless($request->user()->account_type === 'candidate', 403);
 
-        return (int) $request->user()->candidateProfile()->value('id');
+        return (int) $request->user()->candidateProfile()->firstOrFail()->id;
     }
 
     public function index(Request $request): View
