@@ -231,4 +231,33 @@ class CandidateCvSharingWorkflowTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_recruiter_can_save_human_language_review_only_for_its_own_application(): void
+    {
+        [$company, $recruiter, $profile, $application] = $this->fixture(true);
+        $payload = [
+            'fluency_score' => 4, 'pronunciation_score' => 3,
+            'vocabulary_score' => 4, 'grammar_score' => 4,
+            'comprehension_score' => 5, 'english_level' => 'B2',
+            'native_level' => 'C1', 'evidence_notes' => 'Réponses structurées et compréhensibles.',
+        ];
+
+        $this->actingAs($recruiter)
+            ->post(route('recruiter.assessments.review', $application->id), $payload)
+            ->assertRedirect(route('recruiter.applications.scorecard', $application->id));
+
+        $this->assertDatabaseHas('application_language_reviews', [
+            'application_id' => $application->id,
+            'company_id' => $company->id,
+            'reviewed_by_user_id' => $recruiter->id,
+            'fluency_score' => 4,
+            'comprehension_score' => 5,
+            'english_level' => 'B2',
+        ]);
+
+        $outsider = User::create(['name' => 'Outsider', 'email' => 'review-outsider@example.test', 'password' => 'password', 'account_type' => 'recruiter']);
+        $this->actingAs($outsider)
+            ->post(route('recruiter.assessments.review', $application->id), $payload)
+            ->assertForbidden();
+    }
+
 }
