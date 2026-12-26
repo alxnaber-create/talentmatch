@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Application extends Model
 {
@@ -19,4 +20,5 @@ class Application extends Model
     public function candidateProfile(): BelongsTo { return $this->belongsTo(CandidateProfile::class); }
     public function events(): HasMany { return $this->hasMany(ApplicationEvent::class); }
     public function cvPublications(): HasMany { return $this->hasMany(CandidateCvPublication::class); }
+    public function scorecard(): HasOne { return $this->hasOne(ApplicationScorecard::class); }
 }
