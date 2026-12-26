@@ -42,6 +42,16 @@ class BillingService
         }
     }
 
+    public function assertCanAcceptInvitation(Company $company): void
+    {
+        $limit = $this->limitsFor($company)['max_members'];
+        if ($company->members()->where('status', 'active')->count() >= $limit) {
+            throw ValidationException::withMessages([
+                'invitation' => "La limite de {$limit} utilisateur(s) de votre formule est atteinte. Le propriétaire doit changer de formule avant l’acceptation de cette invitation.",
+            ]);
+        }
+    }
+
     public function assertCanInviteMember(Company $company): void
     {
         $limit = $this->limitsFor($company)['max_members'];
@@ -57,9 +67,19 @@ class BillingService
 
     public function stripeConfigured(): bool
     {
-        return filled(config('services.stripe.secret'))
-            && filled(config('services.stripe.key'))
-            && filled(config('services.stripe.webhook_secret'));
+        if (!filled(config('services.stripe.secret')) || !filled(config('services.stripe.key')) || !filled(config('services.stripe.webhook_secret'))) {
+            return false;
+        }
+
+        foreach (config('talentmatch.billing.price_ids', []) as $intervals) {
+            foreach (['monthly', 'yearly'] as $interval) {
+                if (!filled($intervals[$interval] ?? null)) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
     }
 
     public function createCheckout(Company $company, string $plan, string $interval, Request $request): string
