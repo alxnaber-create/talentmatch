@@ -83,6 +83,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/recruteur/invitation/{token}', [RecruiterTeamController::class, 'accept'])->middleware(['verified', 'throttle:5,1'])->name('recruiter.team.accept');
     Route::get('/recruteur/equipe', [RecruiterTeamController::class, 'index'])->middleware('company.verified')->name('recruiter.team.index');
     Route::post('/recruteur/equipe/invitations', [RecruiterTeamController::class, 'invite'])->middleware(['company.verified', 'throttle:5,1'])->name('recruiter.team.invite');
+    Route::post('/recruteur/equipe/invitations/{invitation}/renvoyer', [RecruiterTeamController::class, 'resendInvitation'])->whereNumber('invitation')->middleware(['company.verified', 'throttle:5,1'])->name('recruiter.team.invitation.resend');
+    Route::delete('/recruteur/equipe/invitations/{invitation}', [RecruiterTeamController::class, 'revokeInvitation'])->whereNumber('invitation')->middleware('company.verified')->name('recruiter.team.invitation.revoke');
     Route::patch('/recruteur/equipe/membres/{member}/role', [RecruiterTeamController::class, 'updateRole'])->whereNumber('member')->middleware('company.verified')->name('recruiter.team.role');
     Route::delete('/recruteur/equipe/membres/{member}', [RecruiterTeamController::class, 'remove'])->whereNumber('member')->middleware('company.verified')->name('recruiter.team.remove');
 
