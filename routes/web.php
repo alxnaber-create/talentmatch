@@ -5,6 +5,7 @@ use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\AdminOfferController;
 use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\RecruiterOfferController;
 use Illuminate\Foundation\Auth\EmailVerificationRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -54,6 +55,12 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/recruteur/tableau-de-bord', [AuthController::class, 'recruiterDashboard'])
         ->name('recruiter.dashboard');
+
+    Route::prefix('recruteur/offres')->name('recruiter.offers.')->middleware(['company.verified'])->group(function () {
+        Route::get('/', [RecruiterOfferController::class, 'index'])->name('index');
+        Route::get('/creer', [RecruiterOfferController::class, 'create'])->name('create');
+        Route::post('/', [RecruiterOfferController::class, 'store'])->middleware('throttle:10,1')->name('store');
+    });
 
     Route::prefix('admin')->name('admin.')->middleware(['tm.admin'])->group(function () {
         Route::get('/', [AdminDashboardController::class, 'index'])->name('dashboard');
