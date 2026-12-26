@@ -124,13 +124,14 @@ class RecruiterOfferController extends Controller
         return redirect()->route('recruiter.offers.index')->with('status', 'Offre modifiée et enregistrée en brouillon.');
     }
 
-    public function submitForReview(Request $request, int $offer): RedirectResponse
+    public function submitForReview(Request $request, int $offer, BillingService $billing): RedirectResponse
     {
         $company = $this->companyFor($request);
         $jobOffer = JobOffer::where('company_id', $company->id)->findOrFail($offer);
         abort_unless(in_array($jobOffer->status, ['draft', 'rejected'], true), 403, 'Cette offre a déjà été soumise ou traitée.');
         abort_if($jobOffer->expires_at && now()->greaterThanOrEqualTo($jobOffer->expires_at), 422, 'La date limite de cette offre est dépassée.');
-        DB::transaction(function () use ($request, $company, $jobOffer) {
+        DB::transaction(function () use ($request, $company, $jobOffer, $billing) {
+            $billing->assertCanCreateOffer($company);
             $oldStatus = $jobOffer->status;
             $jobOffer->update(['status' => 'pending_review']);
             DB::table('audit_logs')->insert([
