@@ -23,6 +23,19 @@
     @empty
         <p class="muted">Aucun critère n’a été défini pour cette offre. Ajoutez des exigences structurées pour obtenir une scorecard utile.</p>
     @endforelse
+    @if($assessment)
+        <h2>Évaluation linguistique</h2>
+        <p class="muted">Statut : {{ $assessment->status }} · Anglais : {{ $assessment->english_level ?? 'Non évalué' }} · Langue maternelle : {{ $assessment->native_level ?? 'Non évalué' }}</p>
+        <p>Quiz : {{ $assessment->quiz_score !== null ? $assessment->quiz_score . '%' : 'Non réalisé' }}</p>
+        @foreach(($assessment->audio_paths ?? []) as $slot => $path)
+            @if($path)
+                <p>{{ str_replace('_', ' ', ucfirst($slot)) }} : <a href="{{ route('recruiter.assessments.audio', [$item->id, $slot]) }}">Écouter l’enregistrement</a></p>
+            @endif
+        @endforeach
+        <p class="muted">Les niveaux sont des estimations indicatives, non des certifications.</p>
+    @else
+        <h2>Évaluation linguistique</h2><p class="muted">Aucune évaluation soumise pour ce candidat.</p>
+    @endif
     <a class="btn secondary" href="{{ route('recruiter.applications.index') }}">Retour aux candidatures</a>
 </div>
 @endsection
