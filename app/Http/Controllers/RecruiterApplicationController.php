@@ -29,7 +29,7 @@ class RecruiterApplicationController extends Controller
     public function index(Request $request): View
     {
         $company = $this->companyFor($request);
-        $applications = Application::with(['jobOffer', 'candidateProfile.documents' => fn ($query) => $query->where('document_type', 'cv')->where('processing_status', 'approved')->whereNotNull('anonymized_path')->latest()])
+        $applications = Application::with(['jobOffer', 'candidateProfile', 'cvPublications' => fn ($query) => $query->where('company_id', $company->id)->whereNull('revoked_at)])
             ->whereHas('jobOffer', fn ($q) => $q->where('company_id', $company->id))
             ->latest('submitted_at')
             ->paginate(25);
