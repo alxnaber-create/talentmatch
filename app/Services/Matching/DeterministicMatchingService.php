@@ -14,7 +14,7 @@ class DeterministicMatchingService
     {
         $application->loadMissing(['jobOffer.requirements', 'candidateProfile']);
         $profile = $application->candidateProfile;
-        $requirements = $application->jobOffer->requirements;
+        $requirements = $application->jobOffer->requirements()->orderBy('id')->get();
         $totalWeight = 0;
         $earnedWeight = 0;
         $breakdown = [];
