@@ -4,8 +4,12 @@ namespace App\Services;
 
 use App\Models\Application;
 use App\Models\CandidateDocument;
+use App\Models\CandidateProfile;
+use App\Notifications\OriginalCvSharedNotification;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Notification;
+use Throwable;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class CvSharingService
@@ -15,7 +19,8 @@ class CvSharingService
 
     public function registerInterest(Application $application, int $companyId, int $recruiterId): bool
     {
-        return DB::transaction(function () use ($application, $companyId, $recruiterId) {
+        $notificationDetails = null;
+        $granted = DB::transaction(function () use ($application, $companyId, $recruiterId, &$notificationDetails) {
             $application = Application::query()->with('jobOffer')->lockForUpdate()->findOrFail($application->id);
             abort_unless($application->jobOffer?->company_id === $companyId, 404);
             abort_if($application->withdrawn_at || $application->status === 'withdrawn', 422);
@@ -83,11 +88,19 @@ class CvSharingService
             }
 
             if ($newGrant) {
+                $companyName = DB::table('companies')->where('id', $companyId)->value('name');
+                $jobTitle = $application->jobOffer?->title;
+                $notificationDetails = [
+                    'candidate_profile_id' => $application->candidate_profile_id,
+                    'company_name' => $companyName ?: 'Une entreprise',
+                    'job_title' => $jobTitle ?: 'votre candidature',
+                    'expires_at' => $expiresAt,
+                ];
                 DB::table('candidate_notifications')->insert([
                     'candidate_profile_id' => $application->candidate_profile_id,
                     'type' => 'original_cv_shared',
                     'title' => 'Votre CV original a été partagé',
-                    'body' => 'Une entreprise auprès de laquelle vous avez postulé a manifesté son intérêt et a reçu un accès temporaire à votre CV original.',
+                    'body' => ($companyName ?: 'Une entreprise') . ' a manifesté son intérêt pour votre candidature et a reçu un accès temporaire à votre CV original.',
                     'data' => json_encode(['company_id' => $companyId, 'application_id' => $application->id, 'expires_at' => (string) $expiresAt], JSON_THROW_ON_ERROR),
                     'created_at' => now(), 'updated_at' => now(),
                 ]);
@@ -103,6 +116,25 @@ class CvSharingService
 
             return true;
         });
+
+        if ($granted && $notificationDetails) {
+            try {
+                $candidate = CandidateProfile::with('user')->find($notificationDetails['candidate_profile_id']);
+                if ($candidate?->user?->email) {
+                    Notification::route('mail', $candidate->user->email)->notifyNow(
+                        new OriginalCvSharedNotification(
+                            $notificationDetails['company_name'],
+                            $notificationDetails['job_title'],
+                            $notificationDetails['expires_at']
+                        )
+                    );
+                }
+            } catch (Throwable $exception) {
+                report($exception);
+            }
+        }
+
+        return $granted;
     }
 
     public function downloadOriginal(Application $application, int $companyId, int $actorId): StreamedResponse
