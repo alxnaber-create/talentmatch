@@ -79,7 +79,7 @@ class CandidateApplicationController extends Controller
                 'created_at' => now(),
             ]);
         });
-        $sharing->revokeApplicationGrant((int) $application, $request->user()->id);
+        $sharing->revokeApplicationGrant((int) $application, $request->user()->id);\n        DB::table('candidate_cv_publications')->where('application_id', $application)->whereNull('revoked_at')->update(['revoked_at' => now(), 'updated_at' => now()]);
         return back()->with('status', 'Votre candidature a été retirée. Les accès au CV original liés à cette candidature ont été révoqués.');
     }
 }
