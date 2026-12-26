@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Application;
 use App\Services\CvSharingService;
+use App\Services\Matching\DeterministicMatchingService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -34,6 +35,29 @@ class RecruiterApplicationController extends Controller
             ->latest('submitted_at')
             ->paginate(25);
         return view('recruiter.applications.index', compact('company', 'applications'));
+    }
+
+    public function scorecard(Request $request, int $application, DeterministicMatchingService $matching): View
+    {
+        $company = $this->companyFor($request);
+        $item = Application::query()
+            ->whereKey($application)
+            ->whereNull('withdrawn_at')
+            ->where('status', '!=', 'withdrawn')
+            ->whereHas('jobOffer', fn ($query) => $query->where('company_id', $company->id))
+            ->firstOrFail();
+
+        $scorecard = $matching->calculate($item);
+        DB::table('audit_logs')->insert([
+            'actor_user_id' => $request->user()->id,
+            'company_id' => $company->id,
+            'action' => 'application.scorecard_viewed',
+            'subject_type' => 'application',
+            'subject_id' => $item->id,
+            'created_at' => now(),
+        ]);
+
+        return view('recruiter.applications.scorecard', compact('company', 'item', 'scorecard'));
     }
 
     public function downloadApprovedCv(Request $request, int $application): StreamedResponse
