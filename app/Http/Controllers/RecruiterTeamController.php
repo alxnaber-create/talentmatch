@@ -1,16 +1,16 @@
 <?php
 
-namespace App\\Http\\Controllers;
+namespace App\Http\Controllers;
 
-use App\\Models\\CompanyInvitation;
-use App\\Models\\CompanyMember;
-use App\\Models\\User;
-use Illuminate\\Http\\RedirectResponse;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Facades\\Mail;
-use Illuminate\\Support\\Str;
-use Illuminate\\View\\View;
+use App\Models\CompanyInvitation;
+use App\Models\CompanyMember;
+use App\Models\User;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
+use Illuminate\View\View;
 
 class RecruiterTeamController extends Controller
 {
@@ -82,7 +82,7 @@ class RecruiterTeamController extends Controller
         ]);
         try {
             $this->sendInvitation($invitation, $token);
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             $invitation->delete();
             report($exception);
             return back()->withErrors(['email' => 'L’e-mail d’invitation n’a pas pu être envoyé. Vérifiez la configuration de messagerie.'])->withInput();
@@ -142,7 +142,7 @@ class RecruiterTeamController extends Controller
         $token = Str::random(64);
         try {
             $this->sendInvitation($pending, $token);
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             report($exception);
             return back()->withErrors(['email' => 'Le nouvel e-mail n’a pas pu être envoyé. L’ancien lien reste inchangé.']);
         }
