@@ -58,6 +58,10 @@ Route::middleware('auth')->group(function () {
         ->name('candidate.dashboard');
     Route::get('/candidat/profil', [CandidateProfileController::class, 'edit'])->name('candidate.profile.edit');
     Route::put('/candidat/profil', [CandidateProfileController::class, 'update'])->name('candidate.profile.update');
+    Route::get('/candidat/cv', [CandidateDocumentController::class, 'index'])->middleware('verified')->name('candidate.documents.index');
+    Route::post('/candidat/cv', [CandidateDocumentController::class, 'store'])->middleware(['verified', 'throttle:5,1'])->name('candidate.documents.store');
+    Route::get('/candidat/cv/{document}', [CandidateDocumentController::class, 'download'])->whereNumber('document')->middleware('verified')->name('candidate.documents.download');
+    Route::delete('/candidat/cv/{document}', [CandidateDocumentController::class, 'destroy'])->whereNumber('document')->middleware('verified')->name('candidate.documents.destroy');
 
     Route::get('/candidat/offres', [CandidateOfferController::class, 'index'])->name('candidate.offers.index');
     Route::get('/candidat/offres/{offer}', [CandidateOfferController::class, 'show'])->whereNumber('offer')->name('candidate.offers.show');
