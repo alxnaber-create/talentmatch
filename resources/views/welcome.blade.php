@@ -1,22 +1,5 @@
 <!doctype html>
-<html lang="fr">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ config('app.name', 'TalentMatch') }}</title>
-    <style>
-        *{box-sizing:border-box}body{margin:0;background:#f4f6fb;color:#172033;font-family:Inter,system-ui,sans-serif}
-        main{max-width:900px;margin:12vh auto;padding:48px 28px;text-align:center}
-        .brand{font-size:clamp(38px,7vw,64px);font-weight:800;letter-spacing:-3px}
-        .brand span{color:#4267e8}.tag{color:#647087;font-size:18px;line-height:1.6}
-        .pill{display:inline-block;margin-top:24px;padding:9px 14px;border-radius:999px;background:#e8edff;color:#3155c8;font-size:13px;font-weight:700}
-    </style>
-</head>
-<body>
-<main>
-    <div class="brand">Talent<span>Match</span></div>
-    <p class="tag">La plateforme de recrutement qui rapproche les bons talents des bonnes opportunités.</p>
-    <span class="pill">Socle technique initial — environnement de développement</span>
-</main>
-</body>
-</html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ config('app.name', 'TalentMatch') }}</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6fb;color:#172033;font-family:Inter,system-ui,sans-serif}.hero{max-width:980px;margin:10vh auto;padding:40px 24px;text-align:center}.brand{font-size:clamp(42px,8vw,72px);font-weight:850;letter-spacing:-3px}.brand span{color:#4267e8}.tag{color:#667085;font-size:18px;line-height:1.6}.actions{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin:34px 0}.btn{display:inline-block;padding:14px 22px;border-radius:10px;background:#4267e8;color:#fff;text-decoration:none;font-weight:700}.btn.alt{background:#fff;color:#2948b7;border:1px solid #dce3f0}.note{display:inline-block;padding:9px 14px;border-radius:999px;background:#e8edff;color:#3155c8;font-size:13px;font-weight:700}
+</style></head><body><main class="hero"><div class="brand">Talent<span>Match</span></div><p class="tag">La plateforme de recrutement qui rapproche les bons talents des bonnes opportunités.</p><div class="actions"><a class="btn" href="{{ route('register.candidate') }}">Créer un compte candidat</a><a class="btn alt" href="{{ route('register.recruiter') }}">Créer un compte recruteur</a><a class="btn alt" href="{{ route('login') }}">Connexion</a></div><span class="note">Version de développement — ne pas utiliser de données réelles</span></main></body></html>
