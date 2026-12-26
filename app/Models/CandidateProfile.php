@@ -12,4 +12,5 @@ class CandidateProfile extends Model
 
     public function user(): BelongsTo { return $this->belongsTo(User::class); }
     public function identity(): HasOne { return $this->hasOne(CandidateIdentity::class); }
+    public function documents(): HasMany { return $this->hasMany(CandidateDocument::class); }
 }
