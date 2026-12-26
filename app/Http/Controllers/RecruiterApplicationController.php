@@ -141,11 +141,13 @@ class RecruiterApplicationController extends Controller
             'subject_type' => 'application', 'subject_id' => $item->id,
             'metadata' => json_encode(['slot' => $slot], JSON_THROW_ON_ERROR), 'created_at' => now(),
         ]);
-        return response()->file(Storage::disk($disk)->path($path), [
+        $response = response()->file(Storage::disk($disk)->path($path), [
             'Content-Type' => Storage::disk($disk)->mimeType($path) ?: 'application/octet-stream',
-            'Cache-Control' => 'private, no-store, max-age=0',
             'X-Content-Type-Options' => 'nosniff',
         ]);
+        $response->headers->set('Cache-Control', 'private, no-store, max-age=0');
+        $response->headers->set('Pragma', 'no-cache');
+        return $response;
     }
 
     public function updateStatus(Request $request, int $application): RedirectResponse
