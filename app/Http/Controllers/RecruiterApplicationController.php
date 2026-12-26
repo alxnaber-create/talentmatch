@@ -58,7 +58,7 @@ class RecruiterApplicationController extends Controller
             'created_at' => now(),
         ]);
 
-        return view('recruiter.applications.scorecard', compact('company', 'item', 'scorecard', 'assessment'));
+        return view('recruiter.applications.scorecard', compact('company', 'item', 'scorecard', 'assessment', 'languageReview'));
     }
 
     public function downloadApprovedCv(Request $request, int $application): StreamedResponse
@@ -148,6 +148,42 @@ class RecruiterApplicationController extends Controller
         $response->headers->set('Cache-Control', 'private, no-store, max-age=0');
         $response->headers->set('Pragma', 'no-cache');
         return $response;
+    }
+
+    public function saveLanguageReview(Request $request, int $application): RedirectResponse
+    {
+        $company = $this->companyFor($request);
+        $item = Application::query()
+            ->whereKey($application)->whereNull('withdrawn_at')->where('status', '!=', 'withdrawn')
+            ->whereHas('jobOffer', fn ($query) => $query->where('company_id', $company->id))
+            ->firstOrFail();
+
+        $data = $request->validate([
+            'fluency_score' => ['required', 'integer', 'between:1,5'],
+            'pronunciation_score' => ['required', 'integer', 'between:1,5'],
+            'vocabulary_score' => ['required', 'integer', 'between:1,5'],
+            'grammar_score' => ['required', 'integer', 'between:1,5'],
+            'comprehension_score' => ['required', 'integer', 'between:1,5'],
+            'english_level' => ['nullable', 'in:A1,A2,B1,B2,C1,C2'],
+            'native_level' => ['nullable', 'in:A1,A2,B1,B2,C1,C2'],
+            'evidence_notes' => ['nullable', 'string', 'max:3000'],
+        ]);
+
+        $review = \App\Models\ApplicationLanguageReview::updateOrCreate(
+            ['application_id' => $item->id, 'company_id' => $company->id],
+            [...$data, 'reviewed_by_user_id' => $request->user()->id, 'reviewed_at' => now()]
+        );
+
+        DB::table('audit_logs')->insert([
+            'actor_user_id' => $request->user()->id, 'company_id' => $company->id,
+            'action' => 'application.language_review_saved', 'subject_type' => 'application',
+            'subject_id' => $item->id,
+            'metadata' => json_encode(['review_id' => $review->id], JSON_THROW_ON_ERROR),
+            'created_at' => now(),
+        ]);
+
+        return redirect()->route('recruiter.applications.scorecard', $item->id)
+            ->with('status', 'Évaluation orale enregistrée.');
     }
 
     public function updateStatus(Request $request, int $application): RedirectResponse
