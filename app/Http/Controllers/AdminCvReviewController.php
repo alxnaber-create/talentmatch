@@ -3,6 +3,9 @@
 namespace App\\Http\\Controllers;
 
 use App\\Models\\CandidateDocument;
+use App\\Services\\CvProcessing\\CvIdentityRiskAnalyzer;
+use App\\Services\\CvProcessing\\DocxAnonymizedDraftGenerator;
+use App\\Services\\CvProcessing\\LocalCvTextExtractor;
 use Illuminate\\Http\\RedirectResponse;
 use Illuminate\\Http\\Request;
 use Illuminate\\Support\\Facades\\DB;
@@ -30,6 +33,62 @@ class AdminCvReviewController extends Controller
         abort_unless($item->document_type === 'cv', 404);
 
         return view('admin.cv-review-show', compact('item'));
+    }
+
+    public function prepareDraft(
+        Request $request,
+        int $document,
+        LocalCvTextExtractor $extractor,
+        CvIdentityRiskAnalyzer $analyzer,
+        DocxAnonymizedDraftGenerator $generator
+    ): RedirectResponse {
+        $item = CandidateDocument::findOrFail($document);
+        abort_unless($item->document_type === 'cv', 404);
+
+        $extraction = $extractor->extract($item);
+        if (($extraction['status'] ?? null) !== 'extracted_for_review' || empty($extraction['text'])) {
+            $item->processing_status = 'review_required';
+            $item->processing_error = $extraction['reason_code'] ?? 'extraction_not_available';
+            $item->save();
+
+            return back()->withErrors(['cv' => 'Extraction impossible ou incertaine. Le CV reste bloqué pour revue.']);
+        }
+
+        $risk = $analyzer->analyze($item, $extraction['text']);
+        $draft = $generator->generate($item, $extraction['text']);
+
+        if (empty($draft['path']) || empty($draft['disk'])) {
+            $item->processing_status = 'review_required';
+            $item->processing_error = $draft['reason_code'] ?? 'draft_not_generated';
+            $item->save();
+
+            return back()->withErrors(['cv' => 'Le brouillon n’a pas pu être généré. Le CV reste bloqué.']);
+        }
+
+        $item->anonymized_disk = $draft['disk'];
+        $item->anonymized_path = $draft['path'];
+        $item->processing_status = 'draft_ready';
+        $item->processing_error = json_encode([
+            'risk_flags' => $risk['flags'] ?? [],
+            'risk_status' => $risk['status'] ?? 'unknown',
+            'generator_warning' => $draft['warning'] ?? null,
+        ], JSON_THROW_ON_ERROR);
+        $item->save();
+
+        DB::table('audit_logs')->insert([
+            'actor_user_id' => $request->user()->id,
+            'action' => 'candidate.cv_anonymized_draft_generated',
+            'subject_type' => 'candidate_document',
+            'subject_id' => $item->id,
+            'metadata' => json_encode([
+                'risk_status' => $risk['status'] ?? 'unknown',
+                'risk_flags' => $risk['flags'] ?? [],
+                'draft_sha256' => $draft['sha256'] ?? null,
+            ], JSON_THROW_ON_ERROR),
+            'created_at' => now(),
+        ]);
+
+        return back()->with('status', 'Brouillon privé généré. Il doit être téléchargé et contrôlé manuellement avant décision.');
     }
 
     public function downloadDraft(int $document): StreamedResponse
