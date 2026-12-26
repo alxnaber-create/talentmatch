@@ -8,6 +8,7 @@ use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CandidateOfferController;
 use App\Http\Controllers\CandidateApplicationController;
+use App\Http\Controllers\CandidateDocumentController;
 use App\Http\Controllers\CandidateProfileController;
 use App\Http\Controllers\RecruiterApplicationController;
 use App\Http\Controllers\RecruiterOfferController;
