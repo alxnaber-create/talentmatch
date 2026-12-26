@@ -6,7 +6,6 @@ use App\Models\Application;
 use App\Models\CandidateDocument;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Auth\Access\AuthorizationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class CvSharingService
@@ -57,14 +56,20 @@ class CvSharingService
             $existing = DB::table('candidate_cv_access_grants')
                 ->where('application_id', $application->id)->where('company_id', $companyId)->first();
 
-            $newGrant = !($existing && !$existing->revoked_at && now()->lt($existing->expires_at));
-            if (!$newGrant) {
+            $sameActiveGrant = $existing
+                && (int) $existing->candidate_document_id === (int) $document->id
+                && !$existing->revoked_at
+                && now()->lt($existing->expires_at);
+
+            if ($sameActiveGrant) {
                 $expiresAt = $existing->expires_at;
+                $newGrant = false;
             } else {
                 DB::table('candidate_cv_access_grants')->updateOrInsert(
                     ['application_id' => $application->id, 'company_id' => $companyId],
                     [
                         'candidate_profile_id' => $application->candidate_profile_id,
+                        'candidate_document_id' => $document->id,
                         'granted_by_user_id' => $recruiterId,
                         'granted_at' => now(),
                         'expires_at' => now()->addDays(self::GRANT_DAYS),
@@ -74,24 +79,25 @@ class CvSharingService
                     ]
                 );
                 $expiresAt = now()->addDays(self::GRANT_DAYS);
+                $newGrant = true;
             }
 
             if ($newGrant) {
-            DB::table('candidate_notifications')->insert([
-                'candidate_profile_id' => $application->candidate_profile_id,
-                'type' => 'original_cv_shared',
-                'title' => 'Votre CV original a été partagé',
-                'body' => 'Une entreprise auprès de laquelle vous avez postulé a manifesté son intérêt et a reçu un accès temporaire à votre CV original.',
-                'data' => json_encode(['company_id' => $companyId, 'application_id' => $application->id, 'expires_at' => (string) $expiresAt], JSON_THROW_ON_ERROR),
-                'created_at' => now(), 'updated_at' => now(),
-            ]);
+                DB::table('candidate_notifications')->insert([
+                    'candidate_profile_id' => $application->candidate_profile_id,
+                    'type' => 'original_cv_shared',
+                    'title' => 'Votre CV original a été partagé',
+                    'body' => 'Une entreprise auprès de laquelle vous avez postulé a manifesté son intérêt et a reçu un accès temporaire à votre CV original.',
+                    'data' => json_encode(['company_id' => $companyId, 'application_id' => $application->id, 'expires_at' => (string) $expiresAt], JSON_THROW_ON_ERROR),
+                    'created_at' => now(), 'updated_at' => now(),
+                ]);
             }
 
             DB::table('audit_logs')->insert([
                 'actor_user_id' => $recruiterId, 'company_id' => $companyId,
                 'action' => 'recruiter.original_cv_access_granted',
                 'subject_type' => 'application', 'subject_id' => $application->id,
-                'metadata' => json_encode(['expires_at' => (string) $expiresAt], JSON_THROW_ON_ERROR),
+                'metadata' => json_encode(['expires_at' => (string) $expiresAt, 'candidate_document_id' => $document->id], JSON_THROW_ON_ERROR),
                 'created_at' => now(),
             ]);
 
@@ -103,6 +109,7 @@ class CvSharingService
     {
         $grant = DB::table('candidate_cv_access_grants')
             ->where('application_id', $application->id)->where('company_id', $companyId)
+            ->whereNotNull('candidate_document_id')
             ->whereNull('revoked_at')->where('expires_at', '>', now())->first();
 
         $consent = DB::table('privacy_consents')
@@ -112,8 +119,12 @@ class CvSharingService
 
         abort_unless($grant && $consent && !$application->withdrawn_at && $application->status !== 'withdrawn', 403);
 
-        $document = CandidateDocument::query()->where('candidate_profile_id', $application->candidate_profile_id)
-            ->where('document_type', 'cv')->latest()->firstOrFail();
+        $document = CandidateDocument::query()
+            ->whereKey($grant->candidate_document_id)
+            ->where('candidate_profile_id', $application->candidate_profile_id)
+            ->where('document_type', 'cv')
+            ->firstOrFail();
+
         $disk = $document->original_disk;
         abort_unless($disk === config('talentmatch.private_cv_disk', 'local'), 404);
         abort_unless(config("filesystems.disks.{$disk}.driver") === 'local', 404);
