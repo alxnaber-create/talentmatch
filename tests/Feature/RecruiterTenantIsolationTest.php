@@ -134,7 +134,6 @@ class RecruiterTenantIsolationTest extends TestCase
 
     private function candidateWithCv(string $suffix = 'cv'): array
     {
-        Storage::fake('local');
         $user = User::create([
             'name' => 'Candidate ' . $suffix,
             'email' => $suffix . '@example.test',
@@ -167,6 +166,7 @@ class RecruiterTenantIsolationTest extends TestCase
 
     public function test_candidate_can_download_only_their_own_private_original_cv(): void
     {
+        Storage::fake('local');
         [$owner, , $document] = $this->candidateWithCv('cv-owner');
         [$other] = $this->candidateWithCv('cv-other');
 
@@ -182,6 +182,7 @@ class RecruiterTenantIsolationTest extends TestCase
 
     public function test_candidate_can_delete_only_their_own_cv_and_file_is_removed(): void
     {
+        Storage::fake('local');
         [$owner, , $document, $path] = $this->candidateWithCv('cv-delete-owner');
         [$other] = $this->candidateWithCv('cv-delete-other');
 
@@ -202,6 +203,7 @@ class RecruiterTenantIsolationTest extends TestCase
 
     public function test_recruiter_cannot_use_candidate_original_cv_endpoint(): void
     {
+        Storage::fake('local');
         [$candidate, , $document] = $this->candidateWithCv('cv-private-endpoint');
         $owner = User::create([
             'name' => 'Company owner',
