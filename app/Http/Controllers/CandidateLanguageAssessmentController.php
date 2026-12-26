@@ -29,7 +29,8 @@ class CandidateLanguageAssessmentController extends Controller
             ['candidate_profile_id' => $profile->id],
             ['native_language' => $profile->native_language, 'audio_paths' => [], 'status' => 'in_progress']
         );
-        $quizQuestions = $this->quizForView($assessment);\n        return view('candidate.assessments.language', compact('assessment', 'quizQuestions'));
+        $quizQuestions = $this->quizForView($assessment);
+        return view('candidate.assessments.language', compact('assessment', 'quizQuestions'));
     }
 
     public function uploadAudio(Request $request): RedirectResponse
@@ -66,4 +67,89 @@ class CandidateLanguageAssessmentController extends Controller
         ]);
         return back()->with('status', $complete ? 'Les six enregistrements ont été transmis.' : 'Enregistrements sauvegardés. Vous pouvez compléter les autres plus tard.');
     }
+    public function startQuiz(Request $request): RedirectResponse
+    {
+        $profile = $this->profile($request);
+        abort_unless(in_array($profile->native_language, ['fr', 'de', 'es'], true), 422);
+        $assessment = CandidateLanguageAssessment::firstOrCreate(
+            ['candidate_profile_id' => $profile->id],
+            ['native_language' => $profile->native_language, 'audio_paths' => [], 'status' => 'in_progress']
+        );
+        abort_if($assessment->status === 'completed', 422, 'Ce quiz a déjà été terminé.');
+        $bank = config('language_quiz.questions');
+        $assessment->update([
+            'native_language' => $profile->native_language,
+            'quiz_questions' => [
+                'en' => array_column($bank['en'], 'id'),
+                'native' => array_column($bank[$profile->native_language], 'id'),
+            ],
+            'quiz_answers' => null,
+            'quiz_started_at' => now(),
+            'quiz_completed_at' => null,
+            'quiz_score' => null,
+            'english_level' => null,
+            'native_level' => null,
+            'status' => 'quiz_in_progress',
+        ]);
+        return redirect()->route('candidate.assessments.language');
+    }
+
+    public function submitQuiz(Request $request): RedirectResponse
+    {
+        $profile = $this->profile($request);
+        $assessment = CandidateLanguageAssessment::where('candidate_profile_id', $profile->id)->firstOrFail();
+        abort_unless($assessment->quiz_started_at && !$assessment->quiz_completed_at, 422, 'Aucun quiz actif.');
+        $duration = (int) config('language_quiz.duration_minutes', 15);
+        if ($assessment->quiz_started_at->diffInSeconds(now()) > ($duration * 60)) {
+            $assessment->update(['quiz_completed_at' => now(), 'status' => 'quiz_expired']);
+            return redirect()->route('candidate.assessments.language')->withErrors(['quiz' => 'Le temps imparti est écoulé. Vous pouvez recommencer.']);
+        }
+
+        $validated = $request->validate(['answers' => ['nullable', 'array'], 'answers.*' => ['nullable', 'in:a,b,c']]);
+        $bank = config('language_quiz.questions');
+        $questionIds = $assessment->quiz_questions ?? [];
+        $scores = [];
+        foreach (['en' => 'en', 'native' => $assessment->native_language] as $group => $language) {
+            $correct = 0;
+            $total = 0;
+            foreach (($questionIds[$group] ?? []) as $id) {
+                $question = collect($bank[$language] ?? [])->firstWhere('id', $id);
+                if (!$question) continue;
+                $total++;
+                $answer = $validated['answers'][$id] ?? null;
+                if ($answer && hash_equals($question['answer'], $answer)) $correct++;
+            }
+            $scores[$group] = $total ? (int) round(($correct / $total) * 100) : 0;
+        }
+        $overall = (int) round(($scores['en'] + $scores['native']) / 2);
+        $level = fn (int $score) => $score >= 75 ? 'B2' : ($score >= 50 ? 'B1' : ($score >= 25 ? 'A2' : 'A1'));
+        $assessment->update([
+            'quiz_answers' => $validated['answers'] ?? [],
+            'quiz_completed_at' => now(),
+            'quiz_score' => $overall,
+            'english_level' => $level($scores['en']),
+            'native_level' => $level($scores['native']),
+            'status' => 'completed',
+        ]);
+        return redirect()->route('candidate.assessments.language')->with('status', 'Quiz terminé. Les résultats sont indicatifs et doivent être interprétés avec les enregistrements et une revue humaine.');
+    }
+
+    private function quizForView(CandidateLanguageAssessment $assessment): array
+    {
+        if (!$assessment->quiz_started_at || $assessment->quiz_completed_at) return [];
+        $bank = config('language_quiz.questions');
+        $result = [];
+        foreach (['en' => 'en', 'native' => $assessment->native_language] as $group => $language) {
+            foreach (($assessment->quiz_questions[$group] ?? []) as $id) {
+                $question = collect($bank[$language] ?? [])->firstWhere('id', $id);
+                if ($question) {
+                    unset($question['answer']);
+                    $question['group'] = $group;
+                    $result[] = $question;
+                }
+            }
+        }
+        return $result;
+    }
+
 }
