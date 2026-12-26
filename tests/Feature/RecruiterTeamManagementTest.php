@@ -124,9 +124,8 @@ class RecruiterTeamManagementTest extends TestCase
     public function test_manager_cannot_change_or_remove_a_member_from_another_company(): void
     {
         [$ownerA] = $this->companyAndOwner();
-        $companyB = Company::create(['name' => 'Other Company', 'slug' => 'other-company', 'status' => 'verified', 'created_by' => $ownerA->id + 100]);
         $ownerB = User::create(['name' => 'Owner B', 'email' => 'owner-b@example.test', 'password' => 'password', 'account_type' => 'recruiter', 'status' => 'active', 'email_verified_at' => now()]);
-        $companyB->update(['created_by' => $ownerB->id]);
+        $companyB = Company::create(['name' => 'Other Company', 'slug' => 'other-company', 'status' => 'verified', 'created_by' => $ownerB->id]);
         $foreignMemberUser = $this->invitee('foreign-member@example.test');
         $foreignMember = CompanyMember::create(['company_id' => $companyB->id, 'user_id' => $foreignMemberUser->id, 'role' => 'recruiter', 'status' => 'active']);
 
