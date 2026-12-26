@@ -51,6 +51,27 @@ class AdminOfferController extends Controller
         return view('admin.offers', compact('offers', 'counts'));
     }
 
+    public function show(int $offer): View
+    {
+        $item = DB::table('job_offers')
+            ->join('companies', 'companies.id', '=', 'job_offers.company_id')
+            ->leftJoin('users', 'users.id', '=', 'job_offers.created_by')
+            ->where('job_offers.id', $offer)
+            ->select(
+                'job_offers.*',
+                'companies.name as company_name',
+                'companies.status as company_status',
+                'companies.country_code as company_country',
+                'users.name as recruiter_name',
+                'users.email as recruiter_email'
+            )
+            ->first();
+
+        abort_unless($item, 404);
+
+        return view('admin.offer-show', compact('item'));
+    }
+
     public function updateStatus(Request $request, int $offer): RedirectResponse
     {
         $data = $request->validate([
