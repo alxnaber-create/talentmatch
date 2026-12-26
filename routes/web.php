@@ -1,6 +1,9 @@
 <?php
 
+use App\Http\Controllers\AdminCompanyController;
 use App\Http\Controllers\AuthController;
+use Illuminate\Foundation\Auth\EmailVerificationRequest;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'welcome')->name('home');
@@ -14,6 +17,35 @@ Route::middleware('guest')->group(function () {
     Route::post('/connexion', [AuthController::class, 'login'])->middleware('throttle:10,1')->name('login.store');
 });
 
-Route::post('/deconnexion', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
-Route::get('/candidat/tableau-de-bord', [AuthController::class, 'candidateDashboard'])->middleware('auth')->name('candidate.dashboard');
-Route::get('/recruteur/tableau-de-bord', [AuthController::class, 'recruiterDashboard'])->middleware('auth')->name('recruiter.dashboard');
+Route::middleware('auth')->group(function () {
+    Route::get('/verification-email', fn () => auth()->user()->hasVerifiedEmail()
+        ? redirect()->route(auth()->user()->account_type === 'recruiter' ? 'recruiter.dashboard' : 'candidate.dashboard')
+        : view('auth.verify-email'))->name('verification.notice');
+
+    Route::get('/verification-email/{id}/{hash}', function (EmailVerificationRequest $request) {
+        $request->fulfill();
+        return redirect()->route($request->user()->account_type === 'recruiter' ? 'recruiter.dashboard' : 'candidate.dashboard')
+            ->with('status', 'Adresse e-mail vérifiée.');
+    })->middleware(['signed', 'throttle:6,1'])->name('verification.verify');
+
+    Route::post('/verification-email/notification', function (Request $request) {
+        if ($request->user()->hasVerifiedEmail()) {
+            return redirect()->intended('/');
+        }
+        $request->user()->sendEmailVerificationNotification();
+        return back()->with('status', 'verification-link-sent');
+    })->middleware('throttle:6,1')->name('verification.send');
+
+    Route::post('/deconnexion', [AuthController::class, 'logout'])->name('logout');
+
+    Route::get('/candidat/tableau-de-bord', [AuthController::class, 'candidateDashboard'])
+        ->middleware('verified')->name('candidate.dashboard');
+
+    Route::get('/recruteur/tableau-de-bord', [AuthController::class, 'recruiterDashboard'])
+        ->middleware('verified')->name('recruiter.dashboard');
+
+    Route::prefix('admin')->name('admin.')->middleware(['verified', 'tm.admin'])->group(function () {
+        Route::get('/entreprises', [AdminCompanyController::class, 'index'])->name('companies.index');
+        Route::patch('/entreprises/{company}/statut', [AdminCompanyController::class, 'updateStatus'])->name('companies.status');
+    });
+});
