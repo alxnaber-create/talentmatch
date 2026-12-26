@@ -47,7 +47,7 @@ class RecruiterApplicationController extends Controller
             ->whereHas('jobOffer', fn ($query) => $query->where('company_id', $company->id))
             ->firstOrFail();
 
-        $publication = \App\Models\\CandidateCvPublication::query()
+        $publication = \App\Models\CandidateCvPublication::query()
             ->where('application_id', $item->id)
             ->where('company_id', $company->id)
             ->whereNull('revoked_at')
