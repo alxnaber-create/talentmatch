@@ -28,7 +28,7 @@ class CandidateCvGrantDocumentBindingTest extends TestCase
 
         $owner = User::create(['name' => 'Owner', 'email' => 'grant-owner@example.test', 'password' => 'password', 'account_type' => 'admin']);
         $company = Company::create(['name' => 'Grant Co', 'slug' => 'grant-co', 'status' => 'verified', 'created_by' => $owner->id]);
-        $recruiter = User::create(['name' => 'Recruiter', 'email' => 'grant-recruiter@example.test', 'password' => 'password', 'account_type' => 'recruiter']);
+        $recruiter = User::create(['name' => 'Recruiter', 'email' => 'grant-recruiter@example.test', 'password' => 'password', 'account_type' => 'recruiter', 'email_verified_at' => now()]);
         CompanyMember::create(['company_id' => $company->id, 'user_id' => $recruiter->id, 'role' => 'recruiter', 'status' => 'active']);
 
         $candidate = User::create(['name' => 'Candidate', 'email' => 'grant-candidate@example.test', 'password' => 'password', 'account_type' => 'candidate']);
