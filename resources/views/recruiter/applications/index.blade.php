@@ -11,7 +11,7 @@
                 <div><h2>{{ $application->candidateProfile?->public_id ?? 'Candidat' }}</h2><p class="muted">{{ $application->jobOffer?->title }} · {{ $application->candidateProfile?->native_language ? strtoupper($application->candidateProfile->native_language) : '' }}</p></div>
                 <strong>{{ ['submitted'=>'Nouvelle','under_review'=>'En examen','shortlisted'=>'Présélectionnée','rejected'=>'Refusée','hired'=>'Recrutée','withdrawn'=>'Retirée'][$application->status] ?? $application->status }}</strong>
             </div>
-            @if(! $application->withdrawn_at && $application->status !== 'withdrawn' && $application->candidateProfile?->documents?->isNotEmpty())
+            @if(! $application->withdrawn_at && $application->status !== 'withdrawn' && $application->cvPublications?->isNotEmpty())
                 <p style="margin-top:10px"><a class="btn btn-secondary" href="{{ route('recruiter.applications.cv', $application->id) }}">Télécharger le CV anonymisé validé</a></p>
             @endif
             @if(! $application->withdrawn_at && $application->status !== 'withdrawn')
