@@ -14,6 +14,8 @@ use App\Http\Controllers\CandidateLanguageAssessmentController;
 use App\Http\Controllers\CandidateProfileController;
 use App\Http\Controllers\CandidatePrivacyController;
 use App\Http\Controllers\RecruiterApplicationController;
+use App\Http\Controllers\RecruiterBillingController;
+use App\Http\Controllers\StripeWebhookController;
 use App\Http\Controllers\RecruiterOfferController;
 use App\Http\Controllers\RecruiterTeamController;
 use Illuminate\Foundation\Auth\EmailVerificationRequest;
@@ -22,6 +24,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'welcome')->name('home');
+
+Route::post('/stripe/webhook', StripeWebhookController::class)->name('stripe.webhook');
 
 Route::middleware('guest')->group(function () {
     Route::get('/inscription/candidat', [AuthController::class, 'showCandidateRegistration'])->name('register.candidate');
@@ -91,6 +95,10 @@ Route::middleware(['auth', 'account.active'])->group(function () {
     Route::delete('/recruteur/equipe/invitations/{invitation}', [RecruiterTeamController::class, 'revokeInvitation'])->whereNumber('invitation')->middleware('company.verified')->name('recruiter.team.invitation.revoke');
     Route::patch('/recruteur/equipe/membres/{member}/role', [RecruiterTeamController::class, 'updateRole'])->whereNumber('member')->middleware('company.verified')->name('recruiter.team.role');
     Route::delete('/recruteur/equipe/membres/{member}', [RecruiterTeamController::class, 'remove'])->whereNumber('member')->middleware('company.verified')->name('recruiter.team.remove');
+
+    Route::get('/recruteur/facturation', [RecruiterBillingController::class, 'index'])->middleware('verified')->name('recruiter.billing.index');
+    Route::post('/recruteur/facturation/checkout', [RecruiterBillingController::class, 'checkout'])->middleware(['verified', 'throttle:5,1'])->name('recruiter.billing.checkout');
+    Route::post('/recruteur/facturation/portail', [RecruiterBillingController::class, 'portal'])->middleware(['verified', 'throttle:5,1'])->name('recruiter.billing.portal');
 
     Route::get('/recruteur/tableau-de-bord', [AuthController::class, 'recruiterDashboard'])->middleware('verified')
         ->name('recruiter.dashboard');

@@ -1,0 +1,183 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Company;
+use App\Models\CompanyMember;
+use App\Models\CompanySubscription;
+use App\Models\JobOffer;
+use App\Models\User;
+use App\Services\BillingService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Validation\ValidationException;
+use Tests\TestCase;
+
+class CompanyBillingTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function companyWithOwner(string $suffix = 'billing'): array
+    {
+        $owner = User::create([
+            'name' => 'Billing Owner',
+            'email' => $suffix . '@example.test',
+            'password' => 'password',
+            'account_type' => 'recruiter',
+            'status' => 'active',
+            'email_verified_at' => now(),
+        ]);
+
+        $company = Company::create([
+            'name' => 'Billing Company',
+            'slug' => $suffix . '-' . uniqid(),
+            'status' => 'verified',
+            'created_by' => $owner->id,
+        ]);
+
+        CompanyMember::create([
+            'company_id' => $company->id,
+            'user_id' => $owner->id,
+            'role' => 'owner',
+            'status' => 'active',
+        ]);
+
+        return [$owner, $company];
+    }
+
+    private function configureStripe(): void
+    {
+        config([
+            'services.stripe.key' => 'pk_test_example',
+            'services.stripe.secret' => 'sk_test_example',
+            'services.stripe.webhook_secret' => 'whsec_example',
+            'talentmatch.billing.price_ids.starter.monthly' => 'price_starter_monthly',
+            'talentmatch.billing.price_ids.starter.yearly' => 'price_starter_yearly',
+            'talentmatch.billing.price_ids.growth.monthly' => 'price_growth_monthly',
+            'talentmatch.billing.price_ids.growth.yearly' => 'price_growth_yearly',
+            'talentmatch.billing.price_ids.business.monthly' => 'price_business_monthly',
+            'talentmatch.billing.price_ids.business.yearly' => 'price_business_yearly',
+        ]);
+    }
+
+    public function test_billing_page_shows_company_plan_and_pricing(): void
+    {
+        [$owner] = $this->companyWithOwner();
+
+        $this->actingAs($owner)
+            ->get(route('recruiter.billing.index'))
+            ->assertOk()
+            ->assertSee('Starter')
+            ->assertSee('Growth')
+            ->assertSee('Business')
+            ->assertSee('14 jours');
+    }
+
+    public function test_checkout_creates_a_fourteen_day_trial_for_the_selected_company_plan(): void
+    {
+        $this->configureStripe();
+        [$owner] = $this->companyWithOwner('checkout');
+
+        Http::fake([
+            'https://api.stripe.com/v1/checkout/sessions' => Http::response([
+                'id' => 'cs_test_123',
+                'url' => 'https://checkout.stripe.com/c/pay/cs_test_123',
+            ], 200),
+        ]);
+
+        $response = $this->actingAs($owner)->post(route('recruiter.billing.checkout'), [
+            'plan' => 'growth',
+            'interval' => 'monthly',
+        ]);
+
+        $response->assertRedirect('https://checkout.stripe.com/c/pay/cs_test_123');
+        Http::assertSent(function ($request) {
+            return $request->url() === 'https://api.stripe.com/v1/checkout/sessions'
+                && $request['line_items[0][price]'] === 'price_growth_monthly'
+                && (string) $request['subscription_data[trial_period_days]'] === '14'
+                && $request['payment_method_collection'] === 'if_required'
+                && $request['subscription_data[trial_settings][end_behavior][missing_payment_method]'] === 'cancel'
+                && $request['subscription_data[metadata][plan]'] === 'growth'
+                && $request['subscription_data[metadata][company_id]'] !== null;
+        });
+    }
+
+    public function test_free_plan_enforces_one_active_offer(): void
+    {
+        [$owner, $company] = $this->companyWithOwner('free-limit');
+        JobOffer::create([
+            'company_id' => $company->id,
+            'created_by' => $owner->id,
+            'title' => 'First role',
+            'slug' => 'first-role',
+            'description' => 'A sufficiently detailed role description.',
+            'status' => 'published',
+        ]);
+
+        try {
+            app(BillingService::class)->assertCanCreateOffer($company);
+            $this->fail('The Free plan should not allow a second active offer.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('billing', $exception->errors());
+        }
+    }
+
+    public function test_signed_subscription_webhook_updates_company_subscription_and_is_idempotent(): void
+    {
+        $this->configureStripe();
+        [, $company] = $this->companyWithOwner('webhook');
+        $timestamp = time();
+        $body = json_encode([
+            'id' => 'evt_subscription_created_123',
+            'type' => 'customer.subscription.created',
+            'data' => [
+                'object' => [
+                    'id' => 'sub_test_123',
+                    'customer' => 'cus_test_123',
+                    'status' => 'trialing',
+                    'metadata' => [
+                        'company_id' => (string) $company->id,
+                        'plan' => 'growth',
+                        'billing_interval' => 'monthly',
+                    ],
+                    'items' => ['data' => [['price' => ['id' => 'price_growth_monthly']]]],
+                    'trial_end' => $timestamp + 1209600,
+                    'current_period_start' => $timestamp,
+                    'current_period_end' => $timestamp + 2678400,
+                    'cancel_at_period_end' => false,
+                ],
+            ],
+        ], JSON_THROW_ON_ERROR);
+        $signature = hash_hmac('sha256', $timestamp . '.' . $body, 'whsec_example');
+        $server = [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_STRIPE_SIGNATURE' => 't=' . $timestamp . ',v1=' . $signature,
+        ];
+
+        $this->call('POST', '/stripe/webhook', [], [], [], $server, $body)->assertOk();
+        $this->assertDatabaseHas('company_subscriptions', [
+            'company_id' => $company->id,
+            'stripe_subscription_id' => 'sub_test_123',
+            'stripe_customer_id' => 'cus_test_123',
+            'plan' => 'growth',
+            'status' => 'trialing',
+        ]);
+        $this->assertDatabaseHas('stripe_webhook_events', [
+            'stripe_event_id' => 'evt_subscription_created_123',
+        ]);
+
+        $this->call('POST', '/stripe/webhook', [], [], [], $server, $body)->assertOk();
+        $this->assertSame(1, CompanySubscription::where('company_id', $company->id)->count());
+    }
+
+    public function test_invalid_stripe_webhook_signature_is_rejected(): void
+    {
+        config(['services.stripe.webhook_secret' => 'whsec_example']);
+        $body = '{"id":"evt_invalid","type":"customer.subscription.updated","data":{"object":[]}}';
+
+        $this->call('POST', '/stripe/webhook', [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_STRIPE_SIGNATURE' => 't=' . time() . ',v1=invalid',
+        ], $body)->assertBadRequest();
+    }
+}

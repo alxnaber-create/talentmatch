@@ -25,6 +25,7 @@
     @endif
 
     @if($company && $company->status === 'verified')
+        <p style="margin-top:18px"><a class="btn secondary" href="{{ route('recruiter.billing.index') }}">Abonnement et facturation</a></p>
         <div style="border-top:1px solid #e4e8f0;margin-top:28px;padding-top:22px">
             <h2>Suivi des évaluations linguistiques</h2>
             <p class="muted">Vue limitée aux candidatures actives de votre entreprise. Les évaluations orales restent à apprécier par un recruteur humain.</p>

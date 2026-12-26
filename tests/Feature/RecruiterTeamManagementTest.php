@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Company;
 use App\Models\CompanyInvitation;
 use App\Models\CompanyMember;
+use App\Models\CompanySubscription;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
@@ -19,6 +20,7 @@ class RecruiterTeamManagementTest extends TestCase
         $owner = User::create(['name' => 'Owner', 'email' => 'team-owner@example.test', 'password' => 'password', 'account_type' => 'recruiter', 'status' => 'active', 'email_verified_at' => now()]);
         $company = Company::create(['name' => 'Team Company', 'slug' => 'team-company', 'status' => 'verified', 'created_by' => $owner->id]);
         $membership = CompanyMember::create(['company_id' => $company->id, 'user_id' => $owner->id, 'role' => 'owner', 'status' => 'active']);
+        CompanySubscription::create(['company_id' => $company->id, 'plan' => 'growth', 'billing_interval' => 'monthly', 'status' => 'active']);
         return [$owner, $company, $membership];
     }
 

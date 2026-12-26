@@ -1,0 +1,61 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\CompanySubscription;
+use App\Models\StripeWebhookEvent;
+use App\Services\BillingService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+class StripeWebhookController extends Controller
+{
+    public function __invoke(Request $request, BillingService $billing): JsonResponse
+    {
+        abort_unless($billing->verifyWebhook($request), 400, 'Signature Stripe invalide.');
+
+        $event = json_decode($request->getContent(), true);
+        abort_unless(is_array($event) && filled($event['id'] ?? null) && filled($event['type'] ?? null), 400, 'Événement Stripe invalide.');
+
+        $record = StripeWebhookEvent::firstOrCreate(
+            ['stripe_event_id' => $event['id']],
+            [
+                'event_type' => $event['type'],
+                'payload' => $event,
+            ]
+        );
+
+        if ($record->processed_at) {
+            return response()->json(['received' => true, 'duplicate' => true]);
+        }
+
+        DB::transaction(function () use ($record, $event, $billing) {
+            $locked = StripeWebhookEvent::whereKey($record->id)->lockForUpdate()->firstOrFail();
+            if ($locked->processed_at) {
+                return;
+            }
+
+            $object = $event['data']['object'] ?? [];
+            switch ($event['type']) {
+                case 'customer.subscription.created':
+                case 'customer.subscription.updated':
+                case 'customer.subscription.deleted':
+                    $billing->syncStripeSubscription($object);
+                    break;
+
+                case 'invoice.payment_failed':
+                    $subscriptionId = $object['subscription'] ?? null;
+                    if ($subscriptionId) {
+                        CompanySubscription::where('stripe_subscription_id', $subscriptionId)
+                            ->update(['status' => 'past_due']);
+                    }
+                    break;
+            }
+
+            $locked->update(['processed_at' => now()]);
+        });
+
+        return response()->json(['received' => true]);
+    }
+}

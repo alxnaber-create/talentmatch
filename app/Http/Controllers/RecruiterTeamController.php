@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\CompanyInvitation;
 use App\Models\CompanyMember;
 use App\Models\User;
+use App\Services\BillingService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -55,7 +56,7 @@ class RecruiterTeamController extends Controller
         return view('recruiter.team.index', compact('company', 'members', 'invitations'));
     }
 
-    public function invite(Request $request): RedirectResponse
+    public function invite(Request $request, BillingService $billing): RedirectResponse
     {
         $membership = $this->membership($request);
         $this->manager($membership);
@@ -63,6 +64,7 @@ class RecruiterTeamController extends Controller
             'email' => ['required', 'email', 'max:190'],
             'role' => ['required', 'in:admin,recruiter'],
         ]);
+        $billing->assertCanInviteMember($membership->company);
         $email = mb_strtolower($data['email']);
         $user = User::whereRaw('LOWER(email) = ?', [$email])->first();
         abort_unless($user && $user->account_type === 'recruiter' && $user->status === 'active' && $user->hasVerifiedEmail(), 422, 'Le collaborateur doit déjà posséder un compte recruteur actif et une adresse e-mail vérifiée.');
@@ -105,16 +107,17 @@ class RecruiterTeamController extends Controller
         return view('recruiter.team.accept', compact('invitation', 'token'));
     }
 
-    public function accept(Request $request, string $token): RedirectResponse
+    public function accept(Request $request, string $token, BillingService $billing): RedirectResponse
     {
         abort_unless($request->user()->account_type === 'recruiter' && $request->user()->status === 'active' && $request->user()->hasVerifiedEmail(), 403);
         $invitation = CompanyInvitation::where('token_hash', hash('sha256', $token))->firstOrFail();
         abort_if($invitation->accepted_at || $invitation->revoked_at || $invitation->expires_at->isPast(), 410, 'Cette invitation n’est plus valide.');
         abort_unless(mb_strtolower($request->user()->email) === mb_strtolower($invitation->email), 403, 'Cette invitation a été envoyée à une autre adresse e-mail.');
 
-        DB::transaction(function () use ($request, $invitation) {
+        DB::transaction(function () use ($request, $invitation, $billing) {
             $lockedInvitation = CompanyInvitation::whereKey($invitation->id)->lockForUpdate()->firstOrFail();
             abort_if($lockedInvitation->accepted_at || $lockedInvitation->revoked_at || $lockedInvitation->expires_at->isPast(), 410, 'Cette invitation n’est plus valide.');
+            $billing->assertCanAcceptInvitation($lockedInvitation->company);
             $member = CompanyMember::firstOrNew([
                 'company_id' => $lockedInvitation->company_id,
                 'user_id' => $request->user()->id,
