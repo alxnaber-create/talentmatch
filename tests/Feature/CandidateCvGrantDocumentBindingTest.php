@@ -55,7 +55,9 @@ class CandidateCvGrantDocumentBindingTest extends TestCase
         PrivacyConsent::create([
             'candidate_profile_id' => $profile->id,
             'purpose' => CvSharingService::PURPOSE,
-            'policy_version' => '1.0',
+            'policy_version' => PrivacyConsent::CV_SHARING_POLICY_VERSION,
+            'policy_text' => PrivacyConsent::CV_SHARING_POLICY_TEXT,
+            'policy_hash' => PrivacyConsent::currentPolicyHash(),
             'granted' => true,
             'granted_at' => now(),
             'capture_method' => 'web',
