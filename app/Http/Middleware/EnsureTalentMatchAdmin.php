@@ -10,10 +10,14 @@ class EnsureTalentMatchAdmin
 {
     public function handle(Request $request, Closure $next): Response
     {
-        $allowed = config('talentmatch.admin_emails', []);
-        $email = mb_strtolower((string) $request->user()?->email);
+        $allowed = array_map('mb_strtolower', config('talentmatch.admin_emails', []));
+        $user = $request->user();
+        $email = mb_strtolower((string) $user?->email);
 
-        abort_unless($request->user() && in_array($email, array_map('mb_strtolower', $allowed), true), 403);
+        abort_unless(
+            $user && $user->account_type === 'admin' && in_array($email, $allowed, true),
+            403
+        );
 
         return $next($request);
     }
