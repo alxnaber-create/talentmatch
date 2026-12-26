@@ -13,7 +13,7 @@ class AdminOfferController extends Controller
     {
         $filters = $request->validate([
             'q' => ['nullable', 'string', 'max:120'],
-            'status' => ['nullable', 'in:draft,published,paused,closed,rejected'],
+            'status' => ['nullable', 'in:draft,pending_review,published,paused,closed,rejected'],
             'from' => ['nullable', 'date'],
             'to' => ['nullable', 'date', 'after_or_equal:from'],
         ]);
@@ -34,6 +34,7 @@ class AdminOfferController extends Controller
         $counts = [
             'total' => DB::table('job_offers')->count(),
             'draft' => DB::table('job_offers')->where('status', 'draft')->count(),
+            'pending_review' => DB::table('job_offers')->where('status', 'pending_review')->count(),
             'published' => DB::table('job_offers')->where('status', 'published')->count(),
             'paused' => DB::table('job_offers')->where('status', 'paused')->count(),
             'rejected' => DB::table('job_offers')->where('status', 'rejected')->count(),
@@ -53,7 +54,7 @@ class AdminOfferController extends Controller
     public function updateStatus(Request $request, int $offer): RedirectResponse
     {
         $data = $request->validate([
-            'status' => ['required', 'in:draft,published,paused,closed,rejected'],
+            'status' => ['required', 'in:draft,pending_review,published,paused,closed,rejected'],
             'reason' => ['nullable', 'string', 'max:1000', 'required_if:status,rejected'],
         ]);
 
@@ -63,6 +64,7 @@ class AdminOfferController extends Controller
             abort_if($target->status === $data['status'], 422, 'Cette offre possède déjà ce statut.');
 
             if ($data['status'] === 'published') {
+                abort_unless($target->status === 'pending_review', 422, 'Seules les offres soumises à validation peuvent être publiées.');
                 $companyStatus = DB::table('companies')->where('id', $target->company_id)->value('status');
                 abort_unless($companyStatus === 'verified', 422, 'Une offre ne peut être publiée que par une entreprise vérifiée.');
                 abort_if($target->expires_at && now()->greaterThan($target->expires_at), 422, 'Cette offre a expiré et ne peut pas être publiée.');
