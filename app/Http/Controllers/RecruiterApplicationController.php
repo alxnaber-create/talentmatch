@@ -31,6 +31,43 @@ class RecruiterApplicationController extends Controller
         return view('recruiter.applications.index', compact('company', 'applications'));
     }
 
+    public function downloadApprovedCv(Request $request, int $application): StreamedResponse
+    {
+        $company = $this->companyFor($request);
+
+        $item = Application::query()
+            ->whereKey($application)
+            ->whereHas('jobOffer', fn ($query) => $query->where('company_id', $company->id))
+            ->firstOrFail();
+
+        $document = \\App\\Models\\CandidateDocument::query()
+            ->where('candidate_profile_id', $item->candidate_profile_id)
+            ->where('document_type', 'cv')
+            ->where('processing_status', 'approved')
+            ->whereNotNull('anonymized_disk')
+            ->whereNotNull('anonymized_path')
+            ->latest()
+            ->first();
+
+        abort_unless($document, 404);
+        abort_unless(Storage::disk($document->anonymized_disk)->exists($document->anonymized_path), 404);
+
+        DB::table('audit_logs')->insert([
+            'actor_user_id' => $request->user()->id,
+            'company_id' => $company->id,
+            'action' => 'recruiter.approved_anonymized_cv_downloaded',
+            'subject_type' => 'candidate_document',
+            'subject_id' => $document->id,
+            'metadata' => json_encode(['application_id' => $item->id], JSON_THROW_ON_ERROR),
+            'created_at' => now(),
+        ]);
+
+        return Storage::disk($document->anonymized_disk)->download(
+            $document->anonymized_path,
+            'CV-anonymise-' . $item->candidate_profile_id . '.docx'
+        );
+    }
+
     public function updateStatus(Request $request, int $application): RedirectResponse
     {
         $company = $this->companyFor($request);
