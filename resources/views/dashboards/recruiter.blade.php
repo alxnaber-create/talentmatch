@@ -13,6 +13,7 @@
         <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:22px">
             <a class="btn" href="{{ route('recruiter.offers.create') }}">+ Créer une offre</a>
             <a class="btn secondary" href="{{ route('recruiter.offers.index') }}">Gérer mes offres</a>
+            <a class="btn secondary" href="{{ route('recruiter.applications.index') }}">Candidatures reçues</a>
         </div>
         <p class="hint" style="margin-top:18px">Les nouvelles offres sont enregistrées en brouillon. Leur publication sera soumise aux règles de modération TalentMatch.</p>
     @else
