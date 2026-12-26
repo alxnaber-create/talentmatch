@@ -43,6 +43,9 @@
     @endif
 
     <h2 style="margin-top:32px">Choisir une formule</h2>
+    @if($hasActiveSubscription)
+        <p class="hint">Votre abonnement est actif. Pour modifier votre formule ou résilier, utilisez le portail Stripe ci-dessus.</p>
+    @endif
     <p class="muted">Essai gratuit de 14 jours sur la formule choisie. Aucun paiement pendant l’essai ; les tarifs sont en euros HT.</p>
     @if(!$stripeConfigured)
         <p class="hint">Le paiement en ligne sera activé lorsque les clés API et les identifiants de prix Stripe auront été configurés.</p>
@@ -57,7 +60,7 @@
                 <p class="muted">{{ number_format($plan['annual_amount'] / 100, 0, ',', ' ') }} € HT / an · deux mois offerts</p>
                 <p>{{ $plan['max_members'] }} utilisateurs maximum</p>
                 <p>{{ $plan['max_active_offers'] }} offres actives maximum</p>
-                @if($membership->role === 'owner')
+                @if($membership->role === 'owner' && !$hasActiveSubscription)
                     <form method="post" action="{{ route('recruiter.billing.checkout') }}">
                         @csrf
                         <input type="hidden" name="plan" value="{{ $planKey }}">
