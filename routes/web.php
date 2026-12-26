@@ -65,6 +65,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/candidat/confidentialite/retirer-partage-cv', [CandidatePrivacyController::class, 'withdrawOriginalCvSharing'])->middleware('throttle:5,1')->name('candidate.privacy.withdraw-cv-sharing');
     Route::get('/candidat/evaluation-linguistique', [CandidateLanguageAssessmentController::class, 'show'])->middleware('verified')->name('candidate.assessments.language');
     Route::post('/candidat/evaluation-linguistique/audios', [CandidateLanguageAssessmentController::class, 'uploadAudio'])->middleware(['verified', 'throttle:5,1'])->name('candidate.assessments.audio');
+    Route::post('/candidat/evaluation-linguistique/quiz', [CandidateLanguageAssessmentController::class, 'startQuiz'])->middleware(['verified', 'throttle:3,1'])->name('candidate.assessments.quiz.start');
+    Route::post('/candidat/evaluation-linguistique/quiz/reponses', [CandidateLanguageAssessmentController::class, 'submitQuiz'])->middleware(['verified', 'throttle:3,1'])->name('candidate.assessments.quiz.submit');
     Route::get('/candidat/cv', [CandidateDocumentController::class, 'index'])->middleware('verified')->name('candidate.documents.index');
     Route::post('/candidat/cv', [CandidateDocumentController::class, 'store'])->middleware(['verified', 'throttle:5,1'])->name('candidate.documents.store');
     Route::get('/candidat/cv/{document}', [CandidateDocumentController::class, 'download'])->whereNumber('document')->middleware('verified')->name('candidate.documents.download');
