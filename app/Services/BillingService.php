@@ -97,12 +97,14 @@ class BillingService
 
         $payload = [
             'mode' => 'subscription',
+            'payment_method_collection' => 'if_required',
             'success_url' => route('recruiter.billing.index') . '?checkout=success',
             'cancel_url' => route('recruiter.billing.index') . '?checkout=cancelled',
             'client_reference_id' => (string) $company->id,
             'line_items[0][price]' => $priceId,
             'line_items[0][quantity]' => 1,
             'subscription_data[trial_period_days]' => (int) config('talentmatch.billing.trial_days', 14),
+            'subscription_data[trial_settings][end_behavior][missing_payment_method]' => 'cancel',
             'subscription_data[metadata][company_id]' => (string) $company->id,
             'subscription_data[metadata][plan]' => $plan,
             'subscription_data[metadata][billing_interval]' => $interval,
