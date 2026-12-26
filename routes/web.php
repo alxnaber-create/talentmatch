@@ -81,6 +81,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/recruteur/tableau-de-bord', [AuthController::class, 'recruiterDashboard'])
         ->name('recruiter.dashboard');
     Route::get('/recruteur/candidatures/{application}/evaluation-audio/{slot}', [RecruiterApplicationController::class, 'assessmentAudio'])->whereNumber('application')->middleware('company.verified')->name('recruiter.assessments.audio');
+    Route::post('/recruteur/candidatures/{application}/evaluation-linguistique', [RecruiterApplicationController::class, 'saveLanguageReview'])->whereNumber('application')->middleware(['company.verified', 'throttle:10,1'])->name('recruiter.assessments.review');
     Route::get('/recruteur/candidatures/{application}/scorecard', [RecruiterApplicationController::class, 'scorecard'])->whereNumber('application')->middleware('company.verified')->name('recruiter.applications.scorecard');
     Route::get('/recruteur/candidatures', [RecruiterApplicationController::class, 'index'])->middleware('company.verified')->name('recruiter.applications.index');
     Route::post('/recruteur/candidatures/{application}/interet', [RecruiterApplicationController::class, 'registerInterest'])->whereNumber('application')->middleware(['company.verified', 'throttle:10,1'])->name('recruiter.applications.interest');
