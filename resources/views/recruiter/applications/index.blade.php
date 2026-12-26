@@ -6,7 +6,7 @@
     <p class="muted">Les candidats sont présentés sous identifiant pseudonymisé. Les coordonnées et CV originaux ne sont pas affichés ici.</p>
 
     <form method="GET" action="{{ route('recruiter.applications.index') }}" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;padding:18px 0">
-        <div class="field"><label for="q">Identifiant candidat</label><input id="q" name="q" value="{{ $filters['q'] ?? '' }}" maxlength="80" placeholder="Ex. FR123456"></div>
+        <div class="field"><label for="q">Identifiant candidat</label><input id="q" name="q" value="{{ $filters['q'] ?? '' }}" maxlength="80" placeholder="Saisir un identifiant"></div>
         <div class="field"><label for="status">Statut</label><select id="status" name="status"><option value="">Tous les statuts</option>@foreach(['submitted'=>'Nouvelle','under_review'=>'En examen','shortlisted'=>'Présélectionnée','rejected'=>'Refusée','hired'=>'Recrutée'] as $value=>$label)<option value="{{ $value }}" @selected(($filters['status'] ?? '')===$value)>{{ $label }}</option>@endforeach</select></div>
         <div class="field"><label for="offer">Offre</label><select id="offer" name="offer"><option value="">Toutes les offres</option>@foreach($offers as $offer)<option value="{{ $offer->id }}" @selected((string)($filters['offer'] ?? '')===(string)$offer->id)>{{ $offer->title }}</option>@endforeach</select></div>
         <div class="field"><label for="assessment">Évaluation linguistique</label><select id="assessment" name="assessment"><option value="">Tous les états</option>
