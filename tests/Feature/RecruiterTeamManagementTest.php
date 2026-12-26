@@ -120,4 +120,68 @@ class RecruiterTeamManagementTest extends TestCase
 
         $this->actingAs($recruiter)->get(route('recruiter.team.index'))->assertForbidden();
     }
+
+    public function test_manager_cannot_change_or_remove_a_member_from_another_company(): void
+    {
+        [$ownerA] = $this->companyAndOwner();
+        $companyB = Company::create(['name' => 'Other Company', 'slug' => 'other-company', 'status' => 'verified', 'created_by' => $ownerA->id + 100]);
+        $ownerB = User::create(['name' => 'Owner B', 'email' => 'owner-b@example.test', 'password' => 'password', 'account_type' => 'recruiter', 'status' => 'active', 'email_verified_at' => now()]);
+        $companyB->update(['created_by' => $ownerB->id]);
+        $foreignMemberUser = $this->invitee('foreign-member@example.test');
+        $foreignMember = CompanyMember::create(['company_id' => $companyB->id, 'user_id' => $foreignMemberUser->id, 'role' => 'recruiter', 'status' => 'active']);
+
+        $this->actingAs($ownerA)->patch(route('recruiter.team.role', $foreignMember->id), ['role' => 'admin'])->assertNotFound();
+        $this->actingAs($ownerA)->delete(route('recruiter.team.remove', $foreignMember->id))->assertNotFound();
+        $this->assertSame('recruiter', $foreignMember->fresh()->role);
+        $this->assertSame('active', $foreignMember->fresh()->status);
+    }
+
+    public function test_owner_membership_cannot_be_demoted_or_removed(): void
+    {
+        [$owner, , $ownerMembership] = $this->companyAndOwner();
+
+        $this->actingAs($owner)->patch(route('recruiter.team.role', $ownerMembership->id), ['role' => 'recruiter'])->assertForbidden();
+        $this->actingAs($owner)->delete(route('recruiter.team.remove', $ownerMembership->id))->assertForbidden();
+
+        $this->assertSame('owner', $ownerMembership->fresh()->role);
+        $this->assertSame('active', $ownerMembership->fresh()->status);
+    }
+
+    public function test_regular_recruiter_cannot_change_roles_or_revoke_invitations(): void
+    {
+        [$owner, $company] = $this->companyAndOwner();
+        $regular = $this->invitee('regular@example.test');
+        $member = CompanyMember::create(['company_id' => $company->id, 'user_id' => $regular->id, 'role' => 'recruiter', 'status' => 'active']);
+        $invitation = $this->invitation($company, $owner, 'pending@example.test');
+
+        $this->actingAs($regular)->patch(route('recruiter.team.role', $member->id), ['role' => 'admin'])->assertForbidden();
+        $this->actingAs($regular)->delete(route('recruiter.team.invitation.revoke', $invitation->id))->assertForbidden();
+
+        $this->assertSame('recruiter', $member->fresh()->role);
+        $this->assertNull($invitation->fresh()->revoked_at);
+    }
+
+    public function test_invitation_cannot_be_viewed_or_accepted_by_another_email_account(): void
+    {
+        [$owner, $company] = $this->companyAndOwner();
+        $this->invitation($company, $owner, 'intended@example.test');
+        $wrongAccount = $this->invitee('different@example.test');
+
+        $this->actingAs($wrongAccount)->get(route('recruiter.team.invitation', 'secret-token'))->assertForbidden();
+        $this->actingAs($wrongAccount)->post(route('recruiter.team.accept', 'secret-token'))->assertForbidden();
+        $this->assertDatabaseMissing('company_members', ['company_id' => $company->id, 'user_id' => $wrongAccount->id]);
+    }
+
+    public function test_expired_invitation_cannot_be_viewed_or_accepted(): void
+    {
+        [$owner, $company] = $this->companyAndOwner();
+        $invitee = $this->invitee();
+        $invitation = $this->invitation($company, $owner, $invitee->email);
+        $invitation->update(['expires_at' => now()->subMinute()]);
+
+        $this->actingAs($invitee)->get(route('recruiter.team.invitation', 'secret-token'))->assertStatus(410);
+        $this->actingAs($invitee)->post(route('recruiter.team.accept', 'secret-token'))->assertStatus(410);
+        $this->assertDatabaseMissing('company_members', ['company_id' => $company->id, 'user_id' => $invitee->id]);
+    }
+
 }
