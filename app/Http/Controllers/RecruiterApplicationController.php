@@ -49,6 +49,7 @@ class RecruiterApplicationController extends Controller
 
         $scorecard = $matching->calculate($item);
         $assessment = \App\Models\CandidateLanguageAssessment::where('candidate_profile_id', $item->candidate_profile_id)->first();
+        $languageReview = \App\Models\ApplicationLanguageReview::where('application_id', $item->id)->where('company_id', $company->id)->first();
         DB::table('audit_logs')->insert([
             'actor_user_id' => $request->user()->id,
             'company_id' => $company->id,
