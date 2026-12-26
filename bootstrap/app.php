@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureActiveAccount;
 use App\Http\Middleware\EnsureTalentMatchAdmin;
 use App\Http\Middleware\EnsureVerifiedCompany;
 use Illuminate\Foundation\Application;
