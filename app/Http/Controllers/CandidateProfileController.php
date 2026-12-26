@@ -31,7 +31,9 @@ class CandidateProfileController extends Controller
         ]);
         $profile->update([
             ...$data,
-            'country_code' => isset($data['country_code']) ? strtoupper($data['country_code']) : null,
+            'country_code' => array_key_exists('country_code', $data) && $data['country_code'] !== null
+                ? strtoupper($data['country_code'])
+                : ($profile->country_code ?? null),
         ]);
         return redirect()->route('candidate.profile.edit')->with('status', 'Votre profil a été mis à jour.');
     }
