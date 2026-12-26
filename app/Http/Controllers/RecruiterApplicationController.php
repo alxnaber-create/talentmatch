@@ -47,14 +47,19 @@ class RecruiterApplicationController extends Controller
             ->whereHas('jobOffer', fn ($query) => $query->where('company_id', $company->id))
             ->firstOrFail();
 
-        $document = \App\Models\CandidateDocument::query()
-            ->where('candidate_profile_id', $item->candidate_profile_id)
-            ->where('document_type', 'cv')
-            ->where('processing_status', 'approved')
-            ->whereNotNull('anonymized_disk')
-            ->whereNotNull('anonymized_path')
-            ->latest()
+        $publication = \\App\\Models\\CandidateCvPublication::query()
+            ->where('application_id', $item->id)
+            ->where('company_id', $company->id)
+            ->whereNull('revoked_at')
+            ->whereHas('document', fn ($query) => $query
+                ->where('processing_status', 'approved')
+                ->whereNotNull('anonymized_disk')
+                ->whereNotNull('anonymized_path'))
+            ->with('document')
+            ->latest('published_at')
             ->first();
+
+        $document = $publication?->document;
 
         abort_unless($document, 404);
         abort_unless(Storage::disk($document->anonymized_disk)->exists($document->anonymized_path), 404);
