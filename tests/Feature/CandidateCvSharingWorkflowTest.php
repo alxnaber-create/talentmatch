@@ -254,7 +254,7 @@ class CandidateCvSharingWorkflowTest extends TestCase
             'english_level' => 'B2',
         ]);
 
-        $outsider = User::create(['name' => 'Outsider', 'email' => 'review-outsider@example.test', 'password' => 'password', 'account_type' => 'recruiter']);
+        $outsider = User::create(['name' => 'Outsider', 'email' => 'review-outsider@example.test', 'password' => 'password', 'account_type' => 'recruiter', 'email_verified_at' => now()]);
         $this->actingAs($outsider)
             ->post(route('recruiter.assessments.review', $application->id), $payload)
             ->assertForbidden();
