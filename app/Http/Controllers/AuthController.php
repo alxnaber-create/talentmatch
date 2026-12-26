@@ -84,7 +84,6 @@ class AuthController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
         $user->sendEmailVerificationNotification();
-        $user->sendEmailVerificationNotification();
 
         return redirect()->route('candidate.dashboard')->with('status', 'Compte candidat créé. Votre identifiant TalentMatch est ' . $profile->public_id . '.');
     }
@@ -133,6 +132,7 @@ class AuthController extends Controller
 
         Auth::login($user);
         $request->session()->regenerate();
+        $user->sendEmailVerificationNotification();
 
         return redirect()->route('recruiter.dashboard')->with('status', 'Compte créé. Votre entreprise sera vérifiée avant activation complète.');
     }
