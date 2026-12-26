@@ -6,6 +6,8 @@ use App\Models\Application;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Illuminate\View\View;
 
 class RecruiterApplicationController extends Controller
@@ -40,7 +42,7 @@ class RecruiterApplicationController extends Controller
             ->whereHas('jobOffer', fn ($query) => $query->where('company_id', $company->id))
             ->firstOrFail();
 
-        $document = \\App\\Models\\CandidateDocument::query()
+        $document = \App\Models\CandidateDocument::query()
             ->where('candidate_profile_id', $item->candidate_profile_id)
             ->where('document_type', 'cv')
             ->where('processing_status', 'approved')
