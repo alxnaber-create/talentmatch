@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\JobOffer;
 use App\Models\JobRequirement;
+use App\Services\BillingService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -183,7 +184,7 @@ class RecruiterOfferController extends Controller
         return view('recruiter.offers.create', ['company' => $this->companyFor($request)]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, BillingService $billing): RedirectResponse
     {
         $company = $this->companyFor($request);
         $requirements = $this->requirementInput($request);
@@ -197,7 +198,8 @@ class RecruiterOfferController extends Controller
             'expires_at' => ['nullable', 'date', 'after:today'],
         ]);
 
-        $offer = DB::transaction(function () use ($request, $company, $data, $requirements) {
+        $offer = DB::transaction(function () use ($request, $company, $data, $requirements, $billing) {
+            $billing->assertCanCreateOffer($company);
             $base = Str::slug($data['title']) ?: 'offer';
             $slug = $base . '-' . Str::lower(Str::random(8));
             $offer = JobOffer::create([
