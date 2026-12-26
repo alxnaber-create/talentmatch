@@ -99,6 +99,39 @@ class RecruiterOfferController extends Controller
         return redirect()->route('recruiter.offers.index')->with('status', 'Offre soumise à l’équipe TalentMatch pour validation.');
     }
 
+    public function cancelReview(Request $request, int $offer): RedirectResponse
+    {
+        $company = $this->companyFor($request);
+
+        DB::transaction(function () use ($request, $company, $offer) {
+            $jobOffer = JobOffer::where('company_id', $company->id)
+                ->whereKey($offer)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            abort_unless($jobOffer->status === 'pending_review', 422, 'Seules les offres en attente de validation peuvent être retirées.');
+
+            $jobOffer->update(['status' => 'draft']);
+
+            DB::table('audit_logs')->insert([
+                'actor_user_id' => $request->user()->id,
+                'company_id' => $company->id,
+                'action' => 'job_offer.review_cancelled',
+                'subject_type' => 'job_offer',
+                'subject_id' => $jobOffer->id,
+                'metadata' => json_encode([
+                    'from' => 'pending_review',
+                    'to' => 'draft',
+                    'reason' => 'cancelled_by_recruiter',
+                ], JSON_THROW_ON_ERROR),
+                'created_at' => now(),
+            ]);
+        });
+
+        return redirect()->route('recruiter.offers.index')
+            ->with('status', 'Demande de validation annulée. Votre offre est revenue en brouillon.');
+    }
+
     public function create(Request $request): View
     {
         return view('recruiter.offers.create', ['company' => $this->companyFor($request)]);
