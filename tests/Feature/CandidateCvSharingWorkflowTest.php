@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Application;
 use App\Models\CandidateDocument;
+use App\Models\CandidateLanguageAssessment;
 use App\Models\CandidateProfile;
 use App\Models\Company;
 use App\Models\CompanyMember;
