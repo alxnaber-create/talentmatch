@@ -114,6 +114,12 @@ class BillingService
             'allow_promotion_codes' => 'true',
         ];
 
+        if (config('services.stripe.automatic_tax')) {
+            $payload['automatic_tax[enabled]'] = 'true';
+            $payload['tax_id_collection[enabled]'] = 'true';
+            $payload['billing_address_collection'] = 'required';
+        }
+
         if ($subscription?->stripe_customer_id) {
             $payload['customer'] = $subscription->stripe_customer_id;
         } else {
