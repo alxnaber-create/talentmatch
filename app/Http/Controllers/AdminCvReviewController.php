@@ -68,11 +68,15 @@ class AdminCvReviewController extends Controller
         $item->anonymized_disk = $draft['disk'];
         $item->anonymized_path = $draft['path'];
         $item->processing_status = 'draft_ready';
-        $item->processing_error = json_encode([
+        $item->processing_error = null;
+        $item->processing_metadata = [
             'risk_flags' => $risk['flags'] ?? [],
             'risk_status' => $risk['status'] ?? 'unknown',
+            'automated_clearance' => false,
+            'recruiter_accessible' => false,
             'generator_warning' => $draft['warning'] ?? null,
-        ], JSON_THROW_ON_ERROR);
+            'draft_sha256' => $draft['sha256'] ?? null,
+        ];
         $item->save();
 
         DB::table('audit_logs')->insert([
