@@ -5,13 +5,13 @@
     <span class="pill">Administration · Examen de l’offre #{{ $item->id }}</span>
     <h1 style="margin-top:14px">{{ $item->title }}</h1>
     <p class="muted">{{ $item->company_name }} · {{ $item->city ?: 'Lieu non précisé' }} · {{ $item->country_code }}</p>
-    <div class="grid" style="margin:22px 0">
-        <div><span class="muted">Statut actuel</span><h2>{{ ['draft'=>'Brouillon','pending_review'=>'À valider','published'=>'Publiée','paused'=>'Suspendue','closed'=>'Clôturée','rejected'=>'Refusée'][$item->status] ?? $item->status }}</h2></div>
-        <div><span class="muted">Entreprise</span><h2>{{ $item->company_status }}</h2></div>
-        <div><span class="muted">Type de contrat</span><h2>{{ ['permanent'=>'CDI','fixed_term'=>'CDD','temporary'=>'Intérim','internship'=>'Stage','freelance'=>'Freelance'][$item->contract_type] ?? 'Non précisé' }}</h2></div>
-        <div><span class="muted">Mode de travail</span><h2>{{ ['onsite'=>'Sur site','hybrid'=>'Hybride','remote'=>'Télétravail'][$item->workplace_type] ?? 'Non précisé' }}</h2></div>
-        <div><span class="muted">Recruteur</span><strong>{{ $item->recruiter_name ?: 'Non renseigné' }}</strong><br><span class="muted">{{ $item->recruiter_email ?: '' }}</span></div>
-        <div><span class="muted">Date limite</span><strong>{{ $item->expires_at ? \Illuminate\Support\Carbon::parse($item->expires_at)->format('d/m/Y') : 'Non précisée' }}</strong></div>
+    <div class="grid" style="margin:22px 0;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:22px">
+        <div><span class="muted" style="display:block;margin-bottom:8px">Statut actuel</span><h2>{{ ['draft'=>'Brouillon','pending_review'=>'À valider','published'=>'Publiée','paused'=>'Suspendue','closed'=>'Clôturée','rejected'=>'Refusée'][$item->status] ?? $item->status }}</h2></div>
+        <div><span class="muted" style="display:block;margin-bottom:8px">Entreprise</span><h2>{{ $item->company_status }}</h2></div>
+        <div><span class="muted" style="display:block;margin-bottom:8px">Type de contrat</span><h2>{{ ['permanent'=>'CDI','fixed_term'=>'CDD','temporary'=>'Intérim','internship'=>'Stage','freelance'=>'Freelance'][$item->contract_type] ?? 'Non précisé' }}</h2></div>
+        <div><span class="muted" style="display:block;margin-bottom:8px">Mode de travail</span><h2>{{ ['onsite'=>'Sur site','hybrid'=>'Hybride','remote'=>'Télétravail'][$item->workplace_type] ?? 'Non précisé' }}</h2></div>
+        <div><span class="muted" style="display:block;margin-bottom:8px">Recruteur</span><strong>{{ $item->recruiter_name ?: 'Non renseigné' }}</strong><br><span class="muted">{{ $item->recruiter_email ?: '' }}</span></div>
+        <div><span class="muted" style="display:block;margin-bottom:8px">Date limite</span><strong>{{ $item->expires_at ? \Illuminate\Support\Carbon::parse($item->expires_at)->format('d/m/Y') : 'Non précisée' }}</strong></div>
     </div>
     <h2>Description complète</h2>
     <div style="white-space:pre-line;line-height:1.75;margin:16px 0 28px">{{ $item->description }}</div>
