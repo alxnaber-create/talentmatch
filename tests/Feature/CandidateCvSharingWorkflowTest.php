@@ -270,4 +270,44 @@ class CandidateCvSharingWorkflowTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_legacy_consent_version_does_not_authorize_new_cv_sharing(): void
+    {
+        [$company, $recruiter, $profile, $application] = $this->fixture(false);
+
+        PrivacyConsent::create([
+            'candidate_profile_id' => $profile->id,
+            'purpose' => CvSharingService::PURPOSE,
+            'policy_version' => '1.0',
+            'granted' => true,
+            'granted_at' => now(),
+            'capture_method' => 'web',
+        ]);
+
+        $granted = app(CvSharingService::class)->registerInterest($application, $company->id, $recruiter->id);
+
+        $this->assertFalse($granted);
+        $this->assertDatabaseMissing('candidate_cv_access_grants', ['application_id' => $application->id]);
+    }
+
+    public function test_candidate_can_explicitly_accept_current_consent_after_registration(): void
+    {
+        [$company, $recruiter, $profile] = $this->fixture(false);
+
+        $this->actingAs($profile->user)
+            ->post(route('candidate.privacy.grant-cv-sharing'), ['cv_sharing_consent' => '1'])
+            ->assertRedirect(route('candidate.dashboard'));
+
+        $this->assertDatabaseHas('privacy_consents', [
+            'candidate_profile_id' => $profile->id,
+            'purpose' => CvSharingService::PURPOSE,
+            'policy_version' => PrivacyConsent::CV_SHARING_POLICY_VERSION,
+            'policy_text' => PrivacyConsent::CV_SHARING_POLICY_TEXT,
+            'policy_hash' => PrivacyConsent::currentPolicyHash(),
+            'granted' => true,
+        ]);
+        $consent = PrivacyConsent::query()->where('candidate_profile_id', $profile->id)->firstOrFail();
+        $this->assertNotNull($consent->capture_ip_hash);
+        $this->assertSame(64, strlen($consent->capture_ip_hash));
+    }
+
 }
