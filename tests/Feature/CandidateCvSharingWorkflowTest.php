@@ -56,7 +56,9 @@ class CandidateCvSharingWorkflowTest extends TestCase
             PrivacyConsent::create([
                 'candidate_profile_id' => $profile->id,
                 'purpose' => CvSharingService::PURPOSE,
-                'policy_version' => '1.0',
+                'policy_version' => PrivacyConsent::CV_SHARING_POLICY_VERSION,
+                'policy_text' => PrivacyConsent::CV_SHARING_POLICY_TEXT,
+                'policy_hash' => PrivacyConsent::currentPolicyHash(),
                 'granted' => true,
                 'granted_at' => now(),
                 'capture_method' => 'web',
@@ -266,6 +268,94 @@ class CandidateCvSharingWorkflowTest extends TestCase
         $this->actingAs($outsider)
             ->post(route('recruiter.assessments.review', $application->id), $payload)
             ->assertForbidden();
+    }
+
+    public function test_legacy_consent_version_does_not_authorize_new_cv_sharing(): void
+    {
+        [$company, $recruiter, $profile, $application] = $this->fixture(false);
+
+        PrivacyConsent::create([
+            'candidate_profile_id' => $profile->id,
+            'purpose' => CvSharingService::PURPOSE,
+            'policy_version' => '1.0',
+            'granted' => true,
+            'granted_at' => now(),
+            'capture_method' => 'web',
+        ]);
+
+        $granted = app(CvSharingService::class)->registerInterest($application, $company->id, $recruiter->id);
+
+        $this->assertFalse($granted);
+        $this->assertDatabaseMissing('candidate_cv_access_grants', ['application_id' => $application->id]);
+    }
+
+    public function test_candidate_can_explicitly_accept_current_consent_after_registration(): void
+    {
+        [$company, $recruiter, $profile] = $this->fixture(false);
+
+        $this->actingAs($profile->user)
+            ->post(route('candidate.privacy.grant-cv-sharing'), ['cv_sharing_consent' => '1'])
+            ->assertRedirect(route('candidate.dashboard'));
+
+        $this->assertDatabaseHas('privacy_consents', [
+            'candidate_profile_id' => $profile->id,
+            'purpose' => CvSharingService::PURPOSE,
+            'policy_version' => PrivacyConsent::CV_SHARING_POLICY_VERSION,
+            'policy_text' => PrivacyConsent::CV_SHARING_POLICY_TEXT,
+            'policy_hash' => PrivacyConsent::currentPolicyHash(),
+            'granted' => true,
+        ]);
+        $consent = PrivacyConsent::query()->where('candidate_profile_id', $profile->id)->firstOrFail();
+        $this->assertNotNull($consent->capture_ip_hash);
+        $this->assertSame(64, strlen($consent->capture_ip_hash));
+    }
+
+    public function test_registration_stores_the_exact_versioned_consent_only_when_opted_in(): void
+    {
+        Notification::fake();
+
+        $this->post(route('register.candidate.store'), [
+            'first_name' => 'Alex',
+            'last_name' => 'Martin',
+            'email' => 'consent-registration@example.test',
+            'password' => 'StrongPassword123',
+            'password_confirmation' => 'StrongPassword123',
+            'native_language' => 'fr',
+            'preferred_locale' => 'fr',
+            'cv_sharing_consent' => '1',
+        ])->assertRedirect(route('verification.notice'));
+
+        $profile = CandidateProfile::query()->whereHas('user', fn ($query) => $query->where('email', 'consent-registration@example.test'))->firstOrFail();
+        $this->assertDatabaseHas('privacy_consents', [
+            'candidate_profile_id' => $profile->id,
+            'policy_version' => PrivacyConsent::CV_SHARING_POLICY_VERSION,
+            'policy_text' => PrivacyConsent::CV_SHARING_POLICY_TEXT,
+            'policy_hash' => PrivacyConsent::currentPolicyHash(),
+            'granted' => true,
+        ]);
+        $consent = PrivacyConsent::query()->where('candidate_profile_id', $profile->id)->firstOrFail();
+        $this->assertSame(hash_hmac('sha256', '127.0.0.1', (string) config('app.key')), $consent->capture_ip_hash);
+    }
+
+    public function test_registration_does_not_create_cv_consent_when_optional_checkbox_is_not_checked(): void
+    {
+        Notification::fake();
+
+        $this->post(route('register.candidate.store'), [
+            'first_name' => 'Alex',
+            'last_name' => 'Martin',
+            'email' => 'no-consent-registration@example.test',
+            'password' => 'StrongPassword123',
+            'password_confirmation' => 'StrongPassword123',
+            'native_language' => 'fr',
+            'preferred_locale' => 'fr',
+        ])->assertRedirect(route('verification.notice'));
+
+        $profile = CandidateProfile::query()->whereHas('user', fn ($query) => $query->where('email', 'no-consent-registration@example.test'))->firstOrFail();
+        $this->assertDatabaseMissing('privacy_consents', [
+            'candidate_profile_id' => $profile->id,
+            'purpose' => CvSharingService::PURPOSE,
+        ]);
     }
 
 }

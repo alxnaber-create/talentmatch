@@ -66,6 +66,7 @@ Route::middleware(['auth', 'account.active'])->group(function () {
     Route::post('/candidat/notifications/{notification}/lue', [CandidateNotificationController::class, 'markRead'])->whereNumber('notification')->middleware(['verified', 'throttle:30,1'])->name('candidate.notifications.read');
     Route::get('/candidat/profil', [CandidateProfileController::class, 'edit'])->name('candidate.profile.edit');
     Route::put('/candidat/profil', [CandidateProfileController::class, 'update'])->name('candidate.profile.update');
+    Route::post('/candidat/confidentialite/autoriser-partage-cv', [CandidatePrivacyController::class, 'grantOriginalCvSharing'])->middleware(['verified', 'throttle:5,1'])->name('candidate.privacy.grant-cv-sharing');
     Route::post('/candidat/confidentialite/retirer-partage-cv', [CandidatePrivacyController::class, 'withdrawOriginalCvSharing'])->middleware('throttle:5,1')->name('candidate.privacy.withdraw-cv-sharing');
     Route::get('/candidat/evaluation-linguistique', [CandidateLanguageAssessmentController::class, 'show'])->middleware('verified')->name('candidate.assessments.language');
     Route::post('/candidat/evaluation-linguistique/audios', [CandidateLanguageAssessmentController::class, 'uploadAudio'])->middleware(['verified', 'throttle:5,1'])->name('candidate.assessments.audio');
