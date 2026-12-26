@@ -7,6 +7,7 @@ use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CandidateOfferController;
 use App\Http\Controllers\CandidateApplicationController;
+use App\Http\Controllers\CandidateProfileController;
 use App\Http\Controllers\RecruiterApplicationController;
 use App\Http\Controllers\RecruiterOfferController;
 use Illuminate\Foundation\Auth\EmailVerificationRequest;
@@ -55,6 +56,8 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/candidat/tableau-de-bord', [AuthController::class, 'candidateDashboard'])
         ->name('candidate.dashboard');
+    Route::get('/candidat/profil', [CandidateProfileController::class, 'edit'])->name('candidate.profile.edit');
+    Route::put('/candidat/profil', [CandidateProfileController::class, 'update'])->name('candidate.profile.update');
 
     Route::get('/candidat/offres', [CandidateOfferController::class, 'index'])->name('candidate.offers.index');
     Route::get('/candidat/offres/{offer}', [CandidateOfferController::class, 'show'])->whereNumber('offer')->name('candidate.offers.show');
