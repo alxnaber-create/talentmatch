@@ -48,7 +48,7 @@ class RecruiterApplicationController extends Controller
             ->firstOrFail();
 
         $scorecard = $matching->calculate($item);
-        $assessment = \\App\\Models\\CandidateLanguageAssessment::where('candidate_profile_id', $item->candidate_profile_id)->first();
+        $assessment = \App\Models\CandidateLanguageAssessment::where('candidate_profile_id', $item->candidate_profile_id)->first();
         DB::table('audit_logs')->insert([
             'actor_user_id' => $request->user()->id,
             'company_id' => $company->id,
@@ -130,7 +130,7 @@ class RecruiterApplicationController extends Controller
             ->where('status', '!=', 'withdrawn')
             ->whereHas('jobOffer', fn ($query) => $query->where('company_id', $company->id))
             ->firstOrFail();
-        $assessment = \\App\\Models\\CandidateLanguageAssessment::where('candidate_profile_id', $item->candidate_profile_id)->firstOrFail();
+        $assessment = \App\Models\CandidateLanguageAssessment::where('candidate_profile_id', $item->candidate_profile_id)->firstOrFail();
         $path = ($assessment->audio_paths ?? [])[$slot] ?? null;
         abort_unless($path, 404);
         $disk = config('talentmatch.private_cv_disk', 'local');
