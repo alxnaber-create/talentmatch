@@ -32,6 +32,7 @@ class CandidateCvGrantDocumentBindingTest extends TestCase
         CompanyMember::create(['company_id' => $company->id, 'user_id' => $recruiter->id, 'role' => 'recruiter', 'status' => 'active']);
 
         $candidate = User::create(['name' => 'Candidate', 'email' => 'grant-candidate@example.test', 'password' => 'password', 'account_type' => 'candidate']);
+        $candidate->forceFill(['email_verified_at' => now()])->save();
         $profile = CandidateProfile::create(['user_id' => $candidate->id, 'public_id' => 'GRANT123', 'native_language' => 'fr', 'visibility' => 'private']);
         $offer = JobOffer::create([
             'company_id' => $company->id, 'created_by' => $owner->id, 'title' => 'Support', 'slug' => 'grant-support',
