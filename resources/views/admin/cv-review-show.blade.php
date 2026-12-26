@@ -8,7 +8,16 @@
     @if (session('status'))<div class="alert alert-success">{{ session('status') }}</div>@endif
     @if ($errors->any())<div class="alert alert-error">{{ $errors->first() }}</div>@endif
 
-    <h2>Brouillon anonymisé</h2>
+    <h2>Préparation du brouillon</h2>
+    @if(!$item->anonymized_path)
+        <p>Pour les DOCX compatibles, lancez l’extraction locale et la création d’un brouillon privé. Les PDF restent en revue tant que leur parseur local n’est pas configuré.</p>
+        <form method="POST" action="{{ route('admin.cv-reviews.prepare', $item->id) }}">
+            @csrf
+            <button class="btn btn-primary" type="submit">Extraire et générer un brouillon privé</button>
+        </form>
+    @endif
+
+    <h2 style="margin-top:20px">Brouillon anonymisé</h2>
     @if($item->anonymized_disk && $item->anonymized_path)
         <p>Un brouillon privé est disponible. Téléchargez-le et vérifiez le document complet, y compris les éléments visuels, avant toute décision.</p>
         <a class="btn btn-secondary" href="{{ route('admin.cv-reviews.draft', $item->id) }}">Télécharger le brouillon privé</a>
