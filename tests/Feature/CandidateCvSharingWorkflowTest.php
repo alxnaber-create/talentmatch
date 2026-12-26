@@ -223,7 +223,7 @@ class CandidateCvSharingWorkflowTest extends TestCase
         $this->actingAs($recruiter)
             ->get(route('recruiter.assessments.audio', [$application->id, 'english_intro']))
             ->assertOk()
-            ->assertHeader('Cache-Control', 'private, no-store, max-age=0');
+            ->assertHeader('Cache-Control', 'max-age=0, no-store, private');
 
         $outsider = User::create(['name' => 'Outsider', 'email' => 'audio-outsider@example.test', 'password' => 'password', 'account_type' => 'recruiter']);
         $this->actingAs($outsider)
