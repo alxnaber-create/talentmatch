@@ -9,6 +9,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CandidateOfferController;
 use App\Http\Controllers\CandidateApplicationController;
 use App\Http\Controllers\CandidateDocumentController;
+use App\Http\Controllers\CandidateLanguageAssessmentController;
 use App\Http\Controllers\CandidateProfileController;
 use App\Http\Controllers\CandidatePrivacyController;
 use App\Http\Controllers\RecruiterApplicationController;
@@ -62,7 +63,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/candidat/profil', [CandidateProfileController::class, 'edit'])->name('candidate.profile.edit');
     Route::put('/candidat/profil', [CandidateProfileController::class, 'update'])->name('candidate.profile.update');
     Route::post('/candidat/confidentialite/retirer-partage-cv', [CandidatePrivacyController::class, 'withdrawOriginalCvSharing'])->middleware('throttle:5,1')->name('candidate.privacy.withdraw-cv-sharing');
-    Route::get('/candidat/evaluation-linguistique', [CandidateLanguageAssessmentController::class, 'show'])->middleware('verified')->name('candidate.assessments.language');\n    Route::post('/candidat/evaluation-linguistique/audios', [CandidateLanguageAssessmentController::class, 'uploadAudio'])->middleware(['verified', 'throttle:5,1'])->name('candidate.assessments.audio');\n    Route::get('/candidat/cv', [CandidateDocumentController::class, 'index'])->middleware('verified')->name('candidate.documents.index');
+    Route::get('/candidat/evaluation-linguistique', [CandidateLanguageAssessmentController::class, 'show'])->middleware('verified')->name('candidate.assessments.language');
+    Route::post('/candidat/evaluation-linguistique/audios', [CandidateLanguageAssessmentController::class, 'uploadAudio'])->middleware(['verified', 'throttle:5,1'])->name('candidate.assessments.audio');
+    Route::get('/candidat/cv', [CandidateDocumentController::class, 'index'])->middleware('verified')->name('candidate.documents.index');
     Route::post('/candidat/cv', [CandidateDocumentController::class, 'store'])->middleware(['verified', 'throttle:5,1'])->name('candidate.documents.store');
     Route::get('/candidat/cv/{document}', [CandidateDocumentController::class, 'download'])->whereNumber('document')->middleware('verified')->name('candidate.documents.download');
     Route::delete('/candidat/cv/{document}', [CandidateDocumentController::class, 'destroy'])->whereNumber('document')->middleware('verified')->name('candidate.documents.destroy');
@@ -75,7 +78,8 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/recruteur/tableau-de-bord', [AuthController::class, 'recruiterDashboard'])
         ->name('recruiter.dashboard');
-    Route::get('/recruteur/candidatures/{application}/evaluation-audio/{slot}', [RecruiterApplicationController::class, 'assessmentAudio'])->whereNumber('application')->middleware('company.verified')->name('recruiter.assessments.audio');\n    Route::get('/recruteur/candidatures/{application}/scorecard', [RecruiterApplicationController::class, 'scorecard'])->whereNumber('application')->middleware('company.verified')->name('recruiter.applications.scorecard');
+    Route::get('/recruteur/candidatures/{application}/evaluation-audio/{slot}', [RecruiterApplicationController::class, 'assessmentAudio'])->whereNumber('application')->middleware('company.verified')->name('recruiter.assessments.audio');
+    Route::get('/recruteur/candidatures/{application}/scorecard', [RecruiterApplicationController::class, 'scorecard'])->whereNumber('application')->middleware('company.verified')->name('recruiter.applications.scorecard');
     Route::get('/recruteur/candidatures', [RecruiterApplicationController::class, 'index'])->middleware('company.verified')->name('recruiter.applications.index');
     Route::post('/recruteur/candidatures/{application}/interet', [RecruiterApplicationController::class, 'registerInterest'])->whereNumber('application')->middleware(['company.verified', 'throttle:10,1'])->name('recruiter.applications.interest');
     Route::get('/recruteur/candidatures/{application}/cv-original', [RecruiterApplicationController::class, 'downloadOriginalCv'])->whereNumber('application')->middleware(['company.verified', 'throttle:5,1'])->name('recruiter.applications.cv-original');
