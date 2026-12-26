@@ -1,10 +1,10 @@
 <?php
 
-namespace App\\Services\\CvProcessing;
+namespace App\Services\CvProcessing;
 
-use App\\Models\\CandidateDocument;
-use Illuminate\\Support\\Facades\\Storage;
-use Illuminate\\Support\\Str;
+use App\Models\CandidateDocument;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use RuntimeException;
 use ZipArchive;
 
@@ -93,9 +93,9 @@ class DocxAnonymizedDraftGenerator
             $text = str_ireplace(trim($value), '[INFORMATION PERSONNELLE MASQUÉE]', $text);
         }
 
-        $text = preg_replace('/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/iu', '[EMAIL MASQUÉ]', $text) ?? $text;
-        $text = preg_replace('/(?:https?:\\/\\/|www\\.)[^\\s<>]+/iu', '[LIEN MASQUÉ]', $text) ?? $text;
-        $text = preg_replace('/(?:\\+?\\d[\\d .()\\/-]{7,}\\d)/u', '[TÉLÉPHONE MASQUÉ]', $text) ?? $text;
+        $text = preg_replace('/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/iu', '[EMAIL MASQUÉ]', $text) ?? $text;
+        $text = preg_replace('/(?:https?:\/\/|www\.)[^\s<>]+/iu', '[LIEN MASQUÉ]', $text) ?? $text;
+        $text = preg_replace('/(?:\+?\d[\d .()\/-]{7,}\d)/u', '[TÉLÉPHONE MASQUÉ]', $text) ?? $text;
 
         return trim($text);
     }
@@ -108,14 +108,14 @@ class DocxAnonymizedDraftGenerator
 
         try {
             return decrypt($value);
-        } catch (\\Throwable) {
+        } catch (\Throwable) {
             return null;
         }
     }
 
     private function documentXml(string $text): string
     {
-        $paragraphs = preg_split('/\\R+/u', $text) ?: [$text];
+        $paragraphs = preg_split('/\R+/u', $text) ?: [$text];
         $body = '';
         foreach ($paragraphs as $paragraph) {
             $escaped = htmlspecialchars(trim($paragraph), ENT_XML1 | ENT_COMPAT, 'UTF-8');
