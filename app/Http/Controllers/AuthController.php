@@ -80,8 +80,11 @@ class AuthController extends Controller
             return $profile;
         });
 
-        Auth::loginUsingId($profile->user_id);
+        $user = User::findOrFail($profile->user_id);
+        Auth::login($user);
         $request->session()->regenerate();
+        $user->sendEmailVerificationNotification();
+        $user->sendEmailVerificationNotification();
 
         return redirect()->route('candidate.dashboard')->with('status', 'Compte candidat créé. Votre identifiant TalentMatch est ' . $profile->public_id . '.');
     }
