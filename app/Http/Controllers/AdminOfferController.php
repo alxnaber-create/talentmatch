@@ -11,29 +11,61 @@ class AdminOfferController extends Controller
 {
     public function index(Request $request): View
     {
-        $offers = DB::table('job_offers')
-            ->join('companies', 'companies.id', '=', 'job_offers.company_id')
-            ->select('job_offers.id', 'job_offers.title', 'job_offers.status', 'job_offers.city', 'job_offers.country_code', 'job_offers.created_at', 'companies.name as company_name')
-            ->when($request->filled('q'), function ($query) use ($request) {
-                $term = '%'.$request->string('q')->toString().'%';
-                $query->where(fn ($sub) => $sub->where('job_offers.title', 'like', $term)->orWhere('companies.name', 'like', $term));
-            })
-            ->latest('job_offers.created_at')->paginate(25)->withQueryString();
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:120'],
+            'status' => ['nullable', 'in:draft,published,paused,closed,rejected'],
+            'from' => ['nullable', 'date'],
+            'to' => ['nullable', 'date', 'after_or_equal:from'],
+        ]);
 
-        return view('admin.offers', compact('offers'));
+        $base = DB::table('job_offers')
+            ->join('companies', 'companies.id', '=', 'job_offers.company_id')
+            ->when($filters['q'] ?? null, function ($query, $term) {
+                $like = '%' . addcslashes($term, '\\%_') . '%';
+                $query->where(fn ($sub) => $sub
+                    ->where('job_offers.title', 'like', $like)
+                    ->orWhere('companies.name', 'like', $like)
+                    ->orWhere('job_offers.city', 'like', $like));
+            })
+            ->when($filters['status'] ?? null, fn ($query, $status) => $query->where('job_offers.status', $status))
+            ->when($filters['from'] ?? null, fn ($query, $date) => $query->whereDate('job_offers.created_at', '>=', $date))
+            ->when($filters['to'] ?? null, fn ($query, $date) => $query->whereDate('job_offers.created_at', '<=', $date));
+
+        $counts = [
+            'total' => DB::table('job_offers')->count(),
+            'draft' => DB::table('job_offers')->where('status', 'draft')->count(),
+            'published' => DB::table('job_offers')->where('status', 'published')->count(),
+            'paused' => DB::table('job_offers')->where('status', 'paused')->count(),
+            'rejected' => DB::table('job_offers')->where('status', 'rejected')->count(),
+        ];
+
+        $offers = $base->select(
+            'job_offers.id', 'job_offers.title', 'job_offers.status',
+            'job_offers.city', 'job_offers.country_code', 'job_offers.created_at',
+            'job_offers.published_at', 'job_offers.expires_at',
+            'job_offers.company_id', 'companies.name as company_name',
+            'companies.status as company_status'
+        )->latest('job_offers.created_at')->paginate(25)->withQueryString();
+
+        return view('admin.offers', compact('offers', 'counts'));
     }
 
     public function updateStatus(Request $request, int $offer): RedirectResponse
     {
-        $data = $request->validate(['status' => ['required', 'in:draft,published,paused,closed,rejected']]);
+        $data = $request->validate([
+            'status' => ['required', 'in:draft,published,paused,closed,rejected'],
+            'reason' => ['nullable', 'string', 'max:1000', 'required_if:status,rejected'],
+        ]);
 
         DB::transaction(function () use ($request, $offer, $data) {
             $target = DB::table('job_offers')->where('id', $offer)->lockForUpdate()->first();
             abort_unless($target, 404);
+            abort_if($target->status === $data['status'], 422, 'Cette offre possède déjà ce statut.');
 
             if ($data['status'] === 'published') {
                 $companyStatus = DB::table('companies')->where('id', $target->company_id)->value('status');
                 abort_unless($companyStatus === 'verified', 422, 'Une offre ne peut être publiée que par une entreprise vérifiée.');
+                abort_if($target->expires_at && now()->greaterThan($target->expires_at), 422, 'Cette offre a expiré et ne peut pas être publiée.');
             }
 
             DB::table('job_offers')->where('id', $offer)->update([
@@ -48,11 +80,15 @@ class AdminOfferController extends Controller
                 'action' => 'job_offer.status_changed',
                 'subject_type' => 'job_offer',
                 'subject_id' => $offer,
-                'metadata' => json_encode(['from' => $target->status, 'to' => $data['status']], JSON_THROW_ON_ERROR),
+                'metadata' => json_encode([
+                    'from' => $target->status,
+                    'to' => $data['status'],
+                    'reason' => $data['reason'] ?? null,
+                ], JSON_THROW_ON_ERROR),
                 'created_at' => now(),
             ]);
         });
 
-        return back()->with('status', 'Statut de l’offre mis à jour.');
+        return back()->with('status', 'Statut de l’offre mis à jour et décision enregistrée dans le journal d’audit.');
     }
 }
