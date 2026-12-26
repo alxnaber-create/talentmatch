@@ -207,4 +207,27 @@ class CandidateCvSharingWorkflowTest extends TestCase
             ->get(route('recruiter.applications.cv', $otherApplication->id))
             ->assertNotFound();
     }
+    public function test_language_audio_is_only_available_to_the_company_with_the_active_application(): void
+    {
+        [$company, $recruiter, $profile, $application] = $this->fixture(true);
+        $path = 'candidate-assessments/' . $profile->id . '/english_intro/audio.webm';
+        Storage::disk('local')->put($path, 'private audio bytes');
+        CandidateLanguageAssessment::create([
+            'candidate_profile_id' => $profile->id,
+            'native_language' => 'fr',
+            'audio_paths' => ['english_intro' => $path],
+            'status' => 'audio_submitted',
+        ]);
+
+        $this->actingAs($recruiter)
+            ->get(route('recruiter.assessments.audio', [$application->id, 'english_intro']))
+            ->assertOk()
+            ->assertHeader('Cache-Control', 'private, no-store, max-age=0');
+
+        $outsider = User::create(['name' => 'Outsider', 'email' => 'audio-outsider@example.test', 'password' => 'password', 'account_type' => 'recruiter']);
+        $this->actingAs($outsider)
+            ->get(route('recruiter.assessments.audio', [$application->id, 'english_intro']))
+            ->assertForbidden();
+    }
+
 }
