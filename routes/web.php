@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AdminCompanyController;
+use App\Http\Controllers\AdminCvReviewController;
 use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\AdminOfferController;
 use App\Http\Controllers\AdminUserController;
