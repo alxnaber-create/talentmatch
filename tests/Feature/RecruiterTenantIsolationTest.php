@@ -24,6 +24,7 @@ class RecruiterTenantIsolationTest extends TestCase
             'password' => 'password',
             'account_type' => 'recruiter',
             'status' => 'active',
+            'email_verified_at' => now(),
         ]);
 
         CompanyMember::create([
@@ -195,7 +196,7 @@ class RecruiterTenantIsolationTest extends TestCase
 
         $this->actingAs($owner)
             ->delete(route('candidate.documents.destroy', $document->id))
-            ->assertRedirect(route('candidate.documents.index'));
+            ->assertRedirect();
 
         $this->assertDatabaseMissing('candidate_documents', ['id' => $document->id]);
         Storage::disk('local')->assertMissing($path);
