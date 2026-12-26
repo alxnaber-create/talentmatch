@@ -29,7 +29,7 @@ class CandidateLanguageAssessmentController extends Controller
             ['candidate_profile_id' => $profile->id],
             ['native_language' => $profile->native_language, 'audio_paths' => [], 'status' => 'in_progress']
         );
-        return view('candidate.assessments.language', compact('assessment'));
+        $quizQuestions = $this->quizForView($assessment);\n        return view('candidate.assessments.language', compact('assessment', 'quizQuestions'));
     }
 
     public function uploadAudio(Request $request): RedirectResponse
