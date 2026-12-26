@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Application;
 use App\Models\JobOffer;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -31,7 +32,7 @@ class CandidateOfferController extends Controller
             })
             ->findOrFail($offer);
         $profile = $request->user()->candidateProfile;
-        $hasApplied = $profile ? \\App\\Models\\Application::where('job_offer_id', $jobOffer->id)->where('candidate_profile_id', $profile->id)->exists() : false;
+        $hasApplied = $profile ? Application::where('job_offer_id', $jobOffer->id)->where('candidate_profile_id', $profile->id)->exists() : false;
         return view('candidate.offers.show', ['offer' => $jobOffer, 'hasApplied' => $hasApplied]);
     }
 }
