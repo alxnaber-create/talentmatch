@@ -130,6 +130,20 @@ class CvSharingService
         return Storage::disk($disk)->download($document->original_path, 'CV-original-' . $application->candidate_profile_id . '.' . pathinfo($document->original_filename ?? 'cv.pdf', PATHINFO_EXTENSION));
     }
 
+    public function revokeApplicationGrant(int $applicationId, int $actorId): void
+    {
+        DB::table('candidate_cv_access_grants')->where('application_id', $applicationId)
+            ->whereNull('revoked_at')->update(['revoked_at' => now(), 'updated_at' => now()]);
+
+        DB::table('audit_logs')->insert([
+            'actor_user_id' => $actorId,
+            'action' => 'candidate.application_cv_access_revoked',
+            'subject_type' => 'application',
+            'subject_id' => $applicationId,
+            'created_at' => now(),
+        ]);
+    }
+
     public function withdrawConsent(int $profileId, int $actorId): void
     {
         DB::transaction(function () use ($profileId, $actorId) {
