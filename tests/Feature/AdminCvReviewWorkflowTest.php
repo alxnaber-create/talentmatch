@@ -28,6 +28,7 @@ class AdminCvReviewWorkflowTest extends TestCase
             'password' => 'password',
             'account_type' => 'admin',
             'status' => 'active',
+            'email_verified_at' => now(),
         ]);
     }
 
@@ -79,6 +80,7 @@ class AdminCvReviewWorkflowTest extends TestCase
             'password' => 'password',
             'account_type' => 'recruiter',
             'status' => 'active',
+            'email_verified_at' => now(),
         ]);
 
         $this->actingAs($user)
