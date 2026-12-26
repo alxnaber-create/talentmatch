@@ -1,17 +1,17 @@
 <?php
 
-namespace App\\Http\\Controllers;
+namespace App\Http\Controllers;
 
-use App\\Models\\CandidateDocument;
-use App\\Services\\CvProcessing\\CvIdentityRiskAnalyzer;
-use App\\Services\\CvProcessing\\DocxAnonymizedDraftGenerator;
-use App\\Services\\CvProcessing\\LocalCvTextExtractor;
-use Illuminate\\Http\\RedirectResponse;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Facades\\Storage;
-use Illuminate\\View\\View;
-use Symfony\\Component\\HttpFoundation\\StreamedResponse;
+use App\Models\CandidateDocument;
+use App\Services\CvProcessing\CvIdentityRiskAnalyzer;
+use App\Services\CvProcessing\DocxAnonymizedDraftGenerator;
+use App\Services\CvProcessing\LocalCvTextExtractor;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AdminCvReviewController extends Controller
 {
@@ -91,11 +91,20 @@ class AdminCvReviewController extends Controller
         return back()->with('status', 'Brouillon privé généré. Il doit être téléchargé et contrôlé manuellement avant décision.');
     }
 
-    public function downloadDraft(int $document): StreamedResponse
+    public function downloadDraft(Request $request, int $document): StreamedResponse
     {
         $item = CandidateDocument::findOrFail($document);
         abort_unless($item->document_type === 'cv' && $item->anonymized_disk && $item->anonymized_path, 404);
         abort_unless(Storage::disk($item->anonymized_disk)->exists($item->anonymized_path), 404);
+
+        DB::table('audit_logs')->insert([
+            'actor_user_id' => $request->user()->id,
+            'action' => 'admin.candidate_cv_anonymized_draft_downloaded',
+            'subject_type' => 'candidate_document',
+            'subject_id' => $item->id,
+            'metadata' => json_encode(['draft_sha256' => hash_file('sha256', Storage::disk($item->anonymized_disk)->path($item->anonymized_path))], JSON_THROW_ON_ERROR),
+            'created_at' => now(),
+        ]);
 
         return Storage::disk($item->anonymized_disk)->download(
             $item->anonymized_path,
