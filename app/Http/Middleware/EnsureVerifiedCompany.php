@@ -14,12 +14,12 @@ class EnsureVerifiedCompany
 
         abort_unless($user && $user->account_type === 'recruiter', 403);
 
-        $hasVerifiedCompany = $user->companyMemberships()
+        $verifiedCompanyCount = $user->companyMemberships()
             ->where('status', 'active')
             ->whereHas('company', fn ($query) => $query->where('status', 'verified'))
-            ->exists();
+            ->count();
 
-        abort_unless($hasVerifiedCompany, 403, 'Votre entreprise doit être vérifiée avant cette action.');
+        abort_unless($verifiedCompanyCount === 1, 403, 'Un seul rattachement à une entreprise vérifiée est requis pour cette version.');
 
         return $next($request);
     }
