@@ -1,14 +1,14 @@
 <?php
 
-namespace Tests\\Feature;
+namespace Tests\Feature;
 
-use App\\Models\\Company;
-use App\\Models\\CompanyInvitation;
-use App\\Models\\CompanyMember;
-use App\\Models\\User;
-use Illuminate\\Foundation\\Testing\\RefreshDatabase;
-use Illuminate\\Support\\Facades\\Mail;
-use Tests\\TestCase;
+use App\Models\Company;
+use App\Models\CompanyInvitation;
+use App\Models\CompanyMember;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
+use Tests\TestCase;
 
 class RecruiterTeamManagementTest extends TestCase
 {
