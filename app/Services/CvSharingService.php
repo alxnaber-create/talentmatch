@@ -57,7 +57,8 @@ class CvSharingService
             $existing = DB::table('candidate_cv_access_grants')
                 ->where('application_id', $application->id)->where('company_id', $companyId)->first();
 
-            if ($existing && !$existing->revoked_at && now()->lt($existing->expires_at)) {
+            $newGrant = !($existing && !$existing->revoked_at && now()->lt($existing->expires_at));
+            if (!$newGrant) {
                 $expiresAt = $existing->expires_at;
             } else {
                 DB::table('candidate_cv_access_grants')->updateOrInsert(
@@ -75,6 +76,7 @@ class CvSharingService
                 $expiresAt = now()->addDays(self::GRANT_DAYS);
             }
 
+            if ($newGrant) {
             DB::table('candidate_notifications')->insert([
                 'candidate_profile_id' => $application->candidate_profile_id,
                 'type' => 'original_cv_shared',
@@ -83,6 +85,7 @@ class CvSharingService
                 'data' => json_encode(['company_id' => $companyId, 'application_id' => $application->id, 'expires_at' => (string) $expiresAt], JSON_THROW_ON_ERROR),
                 'created_at' => now(), 'updated_at' => now(),
             ]);
+            }
 
             DB::table('audit_logs')->insert([
                 'actor_user_id' => $recruiterId, 'company_id' => $companyId,
@@ -112,7 +115,9 @@ class CvSharingService
         $document = CandidateDocument::query()->where('candidate_profile_id', $application->candidate_profile_id)
             ->where('document_type', 'cv')->latest()->firstOrFail();
         $disk = $document->original_disk;
-        abort_unless($disk && $document->original_path && Storage::disk($disk)->exists($document->original_path), 404);
+        abort_unless($disk === config('talentmatch.private_cv_disk', 'local'), 404);
+        abort_unless(config("filesystems.disks.{$disk}.driver") === 'local', 404);
+        abort_unless($document->original_path && Storage::disk($disk)->exists($document->original_path), 404);
 
         DB::table('audit_logs')->insert([
             'actor_user_id' => $actorId, 'company_id' => $companyId,
