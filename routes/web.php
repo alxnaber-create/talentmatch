@@ -50,12 +50,12 @@ Route::middleware('auth')->group(function () {
     Route::post('/deconnexion', [AuthController::class, 'logout'])->name('logout');
 
     Route::get('/candidat/tableau-de-bord', [AuthController::class, 'candidateDashboard'])
-        ->middleware('verified')->name('candidate.dashboard');
+        ->name('candidate.dashboard');
 
     Route::get('/recruteur/tableau-de-bord', [AuthController::class, 'recruiterDashboard'])
-        ->middleware('verified')->name('recruiter.dashboard');
+        ->name('recruiter.dashboard');
 
-    Route::prefix('admin')->name('admin.')->middleware(['verified', 'tm.admin'])->group(function () {
+    Route::prefix('admin')->name('admin.')->middleware(['tm.admin'])->group(function () {
         Route::get('/', [AdminDashboardController::class, 'index'])->name('dashboard');
         Route::get('/utilisateurs', [AdminUserController::class, 'index'])->name('users.index');
         Route::patch('/utilisateurs/{user}/statut', [AdminUserController::class, 'updateStatus'])->name('users.status');
