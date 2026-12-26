@@ -35,7 +35,7 @@ class AuthController extends Controller
             'password' => ['required', 'confirmed', Password::min(12)->letters()->mixedCase()->numbers()],
             'native_language' => ['required', 'in:fr,de,es'],
             'preferred_locale' => ['required', 'in:fr,en,de,es'],
-            'cv_sharing_consent' => ['nullable', 'accepted'],
+            'cv_sharing_consent' => ['sometimes', 'accepted'],
         ]);
 
         $prefix = ['fr' => 'FR', 'de' => 'GE', 'es' => 'ES'][$data['native_language']];
