@@ -30,6 +30,8 @@ class CandidateOfferController extends Controller
                 $query->whereNull('expires_at')->orWhere('expires_at', '>', now());
             })
             ->findOrFail($offer);
-        return view('candidate.offers.show', ['offer' => $jobOffer]);
+        $profile = $request->user()->candidateProfile;
+        $hasApplied = $profile ? \\App\\Models\\Application::where('job_offer_id', $jobOffer->id)->where('candidate_profile_id', $profile->id)->exists() : false;
+        return view('candidate.offers.show', ['offer' => $jobOffer, 'hasApplied' => $hasApplied]);
     }
 }
