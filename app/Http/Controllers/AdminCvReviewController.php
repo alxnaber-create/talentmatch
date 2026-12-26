@@ -136,6 +136,10 @@ class AdminCvReviewController extends Controller
             $previous = $item->processing_status;
             $item->processing_status = $data['decision'];
             $item->save();
+            if ($data['decision'] === 'blocked') {
+                DB::table('candidate_cv_publications')->where('candidate_document_id', $item->id)->whereNull('revoked_at')
+                    ->update(['revoked_at' => now(), 'updated_at' => now()]);
+            }
 
             DB::table('audit_logs')->insert([
                 'actor_user_id' => $request->user()->id,
