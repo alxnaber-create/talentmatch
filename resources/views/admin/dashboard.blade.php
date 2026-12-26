@@ -5,6 +5,7 @@
     <span class="pill">Administration TalentMatch</span>
     <h1 style="margin-top:14px">Vue d’ensemble</h1>
     <p class="muted">Pilotage de la plateforme et suivi des opérations.</p>
+    <p style="margin-top:16px"><a class="btn btn-secondary" href="{{ route('admin.cv-reviews.index') }}">Contrôler les CV en attente →</a></p>
     <div class="grid" style="margin-top:24px">
         @foreach([['Utilisateurs',$stats['users']],['Candidats',$stats['candidates']],['Recruteurs',$stats['recruiters']],['Entreprises à vérifier',$stats['companies_pending']],['Entreprises vérifiées',$stats['companies_verified']],['Offres',$stats['offers']],['Candidatures',$stats['applications']]] as [$label,$value])
             <div style="background:#f7f8fc;border:1px solid #e4e8f0;border-radius:12px;padding:18px"><div class="muted">{{ $label }}</div><div style="font-size:30px;font-weight:800">{{ number_format($value, 0, ',', ' ') }}</div></div>
