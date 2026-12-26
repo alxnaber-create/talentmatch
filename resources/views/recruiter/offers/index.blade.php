@@ -25,6 +25,13 @@
                 </div>
             @elseif($offer->status === 'pending_review')
                 <p class="muted">Votre offre est en cours de vérification par l'équipe TalentMatch.</p>
+                <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
+                    <a class="btn secondary" href="{{ route('recruiter.offers.preview',$offer->id) }}">Prévisualiser</a>
+                    <form method="post" action="{{ route('recruiter.offers.cancel-review',$offer->id) }}" onsubmit="return confirm('Annuler la demande de validation ? L’offre repassera en brouillon et ne sera pas publiée.')">
+                        @csrf
+                        <button class="btn secondary" type="submit" style="color:#b42318">Annuler la demande de validation</button>
+                    </form>
+                </div>
             @elseif($offer->status === 'published')
                 <p style="color:#027a48">Votre offre est visible dans l'espace candidat.</p>
             @endif
