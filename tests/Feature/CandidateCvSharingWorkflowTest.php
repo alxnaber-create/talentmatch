@@ -1,0 +1,138 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Application;
+use App\Models\CandidateDocument;
+use App\Models\CandidateProfile;
+use App\Models\Company;
+use App\Models\CompanyMember;
+use App\Models\JobOffer;
+use App\Models\PrivacyConsent;
+use App\Models\User;
+use App\Services\CvSharingService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class CandidateCvSharingWorkflowTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function fixture(bool $consent = true): array
+    {
+        Storage::fake('local');
+        config(['talentmatch.private_cv_disk' => 'local']);
+
+        $owner = User::create(['name' => 'Owner', 'email' => 'owner-cv@example.test', 'password' => 'password', 'account_type' => 'admin']);
+        $company = Company::create(['name' => 'Verified Co', 'slug' => 'verified-co', 'status' => 'verified', 'created_by' => $owner->id]);
+        $recruiter = User::create(['name' => 'Recruiter', 'email' => 'recruiter-cv@example.test', 'password' => 'password', 'account_type' => 'recruiter']);
+        CompanyMember::create(['company_id' => $company->id, 'user_id' => $recruiter->id, 'role' => 'recruiter', 'status' => 'active']);
+
+        $candidateUser = User::create(['name' => 'Candidate', 'email' => 'candidate-cv@example.test', 'password' => 'password', 'account_type' => 'candidate']);
+        $profile = CandidateProfile::create(['user_id' => $candidateUser->id, 'public_id' => 'FR123456', 'native_language' => 'fr', 'visibility' => 'private']);
+        $offer = JobOffer::create([
+            'company_id' => $company->id, 'created_by' => $owner->id, 'title' => 'Support', 'slug' => 'support-cv',
+            'description' => 'Support role', 'status' => 'published',
+        ]);
+        $application = Application::create([
+            'job_offer_id' => $offer->id, 'candidate_profile_id' => $profile->id,
+            'status' => 'submitted', 'submitted_at' => now(),
+        ]);
+        $path = 'candidate-cvs/' . $profile->id . '/cv.docx';
+        Storage::disk('local')->put($path, 'private cv bytes');
+        CandidateDocument::create([
+            'candidate_profile_id' => $profile->id, 'document_type' => 'cv', 'original_disk' => 'local',
+            'original_path' => $path, 'original_filename' => 'cv.docx',
+            'mime_type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            'size_bytes' => 15, 'sha256' => hash('sha256', 'private cv bytes'), 'processing_status' => 'review_required',
+        ]);
+
+        if ($consent) {
+            PrivacyConsent::create([
+                'candidate_profile_id' => $profile->id,
+                'purpose' => CvSharingService::PURPOSE,
+                'policy_version' => '1.0',
+                'granted' => true,
+                'granted_at' => now(),
+                'capture_method' => 'web',
+            ]);
+        }
+
+        return [$company, $recruiter, $profile, $application];
+    }
+
+    public function test_interest_without_explicit_consent_never_creates_a_cv_grant(): void
+    {
+        [$company, $recruiter, $profile, $application] = $this->fixture(false);
+
+        $granted = app(CvSharingService::class)->registerInterest($application, $company->id, $recruiter->id);
+
+        $this->assertFalse($granted);
+        $this->assertDatabaseHas('recruiter_interests', ['application_id' => $application->id, 'company_id' => $company->id]);
+        $this->assertDatabaseMissing('candidate_cv_access_grants', ['application_id' => $application->id]);
+        $this->assertDatabaseMissing('candidate_notifications', ['candidate_profile_id' => $profile->id, 'type' => 'original_cv_shared']);
+    }
+
+    public function test_interest_with_consent_creates_company_application_scoped_seven_day_grant_and_notification(): void
+    {
+        [$company, $recruiter, $profile, $application] = $this->fixture(true);
+
+        $granted = app(CvSharingService::class)->registerInterest($application, $company->id, $recruiter->id);
+
+        $this->assertTrue($granted);
+        $this->assertDatabaseHas('candidate_cv_access_grants', [
+            'application_id' => $application->id,
+            'company_id' => $company->id,
+            'candidate_profile_id' => $profile->id,
+            'revoked_at' => null,
+        ]);
+        $grant = \Illuminate\Support\Facades\DB::table('candidate_cv_access_grants')->where('application_id', $application->id)->first();
+        $this->assertEquals(now()->addDays(7)->timestamp, strtotime($grant->expires_at));
+        $this->assertDatabaseHas('candidate_notifications', ['candidate_profile_id' => $profile->id, 'type' => 'original_cv_shared']);
+    }
+
+    public function test_repeated_interest_does_not_duplicate_active_grant_or_notification(): void
+    {
+        [$company, $recruiter, $profile, $application] = $this->fixture(true);
+        $service = app(CvSharingService::class);
+
+        $service->registerInterest($application, $company->id, $recruiter->id);
+        $service->registerInterest($application, $company->id, $recruiter->id);
+
+        $this->assertDatabaseCount('candidate_cv_access_grants', 1);
+        $this->assertDatabaseCount('candidate_notifications', 1);
+        $this->assertDatabaseCount('recruiter_interests', 1);
+    }
+
+    public function test_grant_expires_after_seven_days(): void
+    {
+        [$company, $recruiter, $profile, $application] = $this->fixture(true);
+        app(CvSharingService::class)->registerInterest($application, $company->id, $recruiter->id);
+
+        $this->travel(8)->days();
+        $response = $this->actingAs($recruiter)->get(route('recruiter.applications.cv-original', $application->id));
+
+        $response->assertForbidden();
+    }
+
+    public function test_withdrawing_consent_revokes_active_grants_and_blocks_download(): void
+    {
+        [$company, $recruiter, $profile, $application] = $this->fixture(true);
+        $service = app(CvSharingService::class);
+        $service->registerInterest($application, $company->id, $recruiter->id);
+
+        $service->withdrawConsent($profile->id, $profile->user_id);
+
+        $this->assertDatabaseHas('candidate_cv_access_grants', [
+            'application_id' => $application->id,
+            'company_id' => $company->id,
+        ]);
+        $grant = \Illuminate\Support\Facades\DB::table('candidate_cv_access_grants')->where('application_id', $application->id)->first();
+        $this->assertNotNull($grant->revoked_at);
+
+        $this->actingAs($recruiter)
+            ->get(route('recruiter.applications.cv-original', $application->id))
+            ->assertForbidden();
+    }
+}
