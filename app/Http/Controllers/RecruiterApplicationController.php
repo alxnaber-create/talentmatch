@@ -47,7 +47,7 @@ class RecruiterApplicationController extends Controller
             ->whereHas('jobOffer', fn ($query) => $query->where('company_id', $company->id))
             ->firstOrFail();
 
-        $scorecard = $matching->calculate($item);
+        $scorecard = $matching->calculate($item);\n        $assessment = \\App\\Models\\CandidateLanguageAssessment::where('candidate_profile_id', $item->candidate_profile_id)->first();
         DB::table('audit_logs')->insert([
             'actor_user_id' => $request->user()->id,
             'company_id' => $company->id,
@@ -57,7 +57,7 @@ class RecruiterApplicationController extends Controller
             'created_at' => now(),
         ]);
 
-        return view('recruiter.applications.scorecard', compact('company', 'item', 'scorecard'));
+        return view('recruiter.applications.scorecard', compact('company', 'item', 'scorecard', 'assessment'));
     }
 
     public function downloadApprovedCv(Request $request, int $application): StreamedResponse
