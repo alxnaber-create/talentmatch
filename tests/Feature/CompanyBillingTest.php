@@ -124,7 +124,7 @@ class CompanyBillingTest extends TestCase
 
     public function test_signed_subscription_webhook_updates_company_subscription_and_is_idempotent(): void
     {
-        config(['services.stripe.webhook_secret' => 'whsec_example']);
+        $this->configureStripe();
         [, $company] = $this->companyWithOwner('webhook');
         $timestamp = time();
         $body = json_encode([
