@@ -195,6 +195,22 @@ class BillingService
         }
 
         $priceId = $stripeSubscription['items']['data'][0]['price']['id'] ?? null;
+        $expectedPriceId = config("talentmatch.billing.price_ids.{$plan}.{$interval}");
+        if (!filled($expectedPriceId) || !filled($priceId) || !hash_equals($expectedPriceId, $priceId)) {
+            return;
+        }
+
+        $incomingSubscriptionId = (string) ($stripeSubscription['id'] ?? '');
+        $currentSubscription = CompanySubscription::where('company_id', $company->id)->first();
+        if (
+            $currentSubscription
+            && $currentSubscription->stripe_subscription_id
+            && $currentSubscription->stripe_subscription_id !== $incomingSubscriptionId
+            && $currentSubscription->grantsPaidAccess()
+        ) {
+            return;
+        }
+
         $status = (string) ($stripeSubscription['status'] ?? 'incomplete');
         $periodStart = $stripeSubscription['current_period_start'] ?? null;
         $periodEnd = $stripeSubscription['current_period_end'] ?? null;
