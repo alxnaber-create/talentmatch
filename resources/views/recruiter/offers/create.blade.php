@@ -17,6 +17,7 @@
             <div class="field"><label for="expires_at">Date limite de candidature</label><input id="expires_at" type="date" name="expires_at" min="{{ now()->addDay()->toDateString() }}" value="{{ old('expires_at') }}"></div>
         </div>
         <div class="field"><label for="description">Description du poste *</label><textarea id="description" name="description" required minlength="40" maxlength="20000" rows="9" style="width:100%;padding:12px;border:1px solid #cfd6e2;border-radius:9px;font:inherit">{{ old('description') }}</textarea><p class="muted">Minimum 40 caractères. Décrivez les missions, compétences et conditions.</p></div>
+        @include('recruiter.offers._requirements')
         <button class="btn" type="submit">Enregistrer le brouillon</button>
         <a class="btn secondary" href="{{ route('recruiter.offers.index') }}">Annuler</a>
     </form>
