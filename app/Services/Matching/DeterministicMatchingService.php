@@ -21,15 +21,17 @@ class DeterministicMatchingService
 
         foreach ($requirements as $requirement) {
             $weight = max(1, min(100, (int) $requirement->weight));
-            $totalWeight += $weight;
             [$status, $evidence] = $this->evaluate(
                 (string) $requirement->category,
                 (string) $requirement->name,
                 $requirement->minimum_level,
                 $profile
             );
-            if ($status === 'matched') {
-                $earnedWeight += $weight;
+            if ($status !== 'unverified') {
+                $totalWeight += $weight;
+                if ($status === 'matched') {
+                    $earnedWeight += $weight;
+                }
             }
             $breakdown[] = [
                 'category' => $requirement->category,
