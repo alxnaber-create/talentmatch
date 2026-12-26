@@ -1,6 +1,9 @@
 <?php
 
 use App\Http\Controllers\AdminCompanyController;
+use App\Http\Controllers\AdminDashboardController;
+use App\Http\Controllers\AdminOfferController;
+use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\AuthController;
 use Illuminate\Foundation\Auth\EmailVerificationRequest;
 use Illuminate\Http\Request;
