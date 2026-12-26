@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\CandidateDocument;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
@@ -64,7 +65,16 @@ class CandidateDocumentController extends Controller
             'processing_status' => 'review_required',
         ]);
 
-        \Illuminate\Support\Facades\DB::table('audit_logs')->insert([
+        DB::table('candidate_cv_access_grants')
+            ->where('candidate_profile_id', $profile->id)
+            ->where(function ($query) use ($document) {
+                $query->whereNull('candidate_document_id')
+                    ->orWhere('candidate_document_id', '!=', $document->id);
+            })
+            ->whereNull('revoked_at')
+            ->update(['revoked_at' => now(), 'updated_at' => now()]);
+
+        DB::table('audit_logs')->insert([
             'actor_user_id' => $request->user()->id,
             'action' => 'candidate.cv_uploaded',
             'subject_type' => 'candidate_document',
@@ -102,15 +112,23 @@ class CandidateDocumentController extends Controller
             return back()->withErrors(['cv' => 'La suppression du fichier a échoué. Réessayez plus tard.']);
         }
 
-        \Illuminate\Support\Facades\DB::table('audit_logs')->insert([
-            'actor_user_id' => $request->user()->id,
-            'action' => 'candidate.cv_deleted',
-            'subject_type' => 'candidate_document',
-            'subject_id' => $item->id,
-            'metadata' => json_encode(['document_type' => 'cv']),
-            'created_at' => now(),
-        ]);
-        $item->delete();
+        DB::transaction(function () use ($request, $item) {
+            DB::table('candidate_cv_access_grants')
+                ->where('candidate_document_id', $item->id)
+                ->whereNull('revoked_at')
+                ->update(['revoked_at' => now(), 'updated_at' => now()]);
+
+            DB::table('audit_logs')->insert([
+                'actor_user_id' => $request->user()->id,
+                'action' => 'candidate.cv_deleted',
+                'subject_type' => 'candidate_document',
+                'subject_id' => $item->id,
+                'metadata' => json_encode(['document_type' => 'cv']),
+                'created_at' => now(),
+            ]);
+
+            $item->delete();
+        });
 
         return back()->with('status', 'Le CV a été supprimé de votre espace TalentMatch.');
     }
