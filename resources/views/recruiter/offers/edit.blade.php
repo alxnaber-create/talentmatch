@@ -16,6 +16,7 @@
             <div class="field"><label>Date limite</label><input type="date" name="expires_at" min="{{ now()->addDay()->toDateString() }}" value="{{ old('expires_at',$offer->expires_at?->format('Y-m-d')) }}"></div>
         </div>
         <div class="field"><label>Description *</label><textarea name="description" required minlength="40" maxlength="20000" rows="10" style="width:100%;padding:12px;border:1px solid #cfd6e2;border-radius:9px;font:inherit">{{ old('description',$offer->description) }}</textarea></div>
+        @include('recruiter.offers._requirements')
         <button class="btn" type="submit">Enregistrer les modifications</button>
         <a class="btn secondary" href="{{ route('recruiter.offers.index') }}">Annuler</a>
     </form>
