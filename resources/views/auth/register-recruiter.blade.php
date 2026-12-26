@@ -1,0 +1,11 @@
+@extends('layouts.app')
+@section('title','Inscription recruteur')
+@section('content')
+<div class="card narrow"><span class="pill">Espace recruteur</span><h1 style="margin-top:14px">Créer un compte entreprise</h1><p class="muted">L'entreprise sera soumise à vérification avant activation complète.</p>
+@if($errors->any())<div class="alert" style="background:#fef3f2;color:#b42318">Vérifiez les champs signalés.</div>@endif
+<form method="post" action="{{ route('register.recruiter.store') }}">@csrf
+<div class="field"><label>Nom du contact</label><input name="contact_name" value="{{ old('contact_name') }}" required autocomplete="name">@error('contact_name')<div class="error">{{ $message }}</div>@enderror</div><div class="field"><label>Nom de l'entreprise</label><input name="company_name" value="{{ old('company_name') }}" required>@error('company_name')<div class="error">{{ $message }}</div>@enderror</div><div class="field"><label>E-mail professionnel</label><input type="email" name="email" value="{{ old('email') }}" required autocomplete="email">@error('email')<div class="error">{{ $message }}</div>@enderror</div>
+<div class="grid"><div class="field"><label>Site web (facultatif)</label><input type="url" name="website" value="{{ old('website') }}" placeholder="https://..."></div><div class="field"><label>Pays (code ISO à 2 lettres)</label><input name="country_code" value="{{ old('country_code','FR') }}" minlength="2" maxlength="2" required></div></div>
+<div class="field"><label>Langue de l'interface</label><select name="preferred_locale"><option value="fr">Français</option><option value="en">English</option><option value="de">Deutsch</option><option value="es">Español</option></select></div><div class="field"><label>Mot de passe</label><input type="password" name="password" required autocomplete="new-password"><div class="hint">12 caractères minimum, majuscule, minuscule et chiffre.</div>@error('password')<div class="error">{{ $message }}</div>@enderror</div><div class="field"><label>Confirmer le mot de passe</label><input type="password" name="password_confirmation" required autocomplete="new-password"></div>
+<button class="btn full" type="submit">Créer mon compte recruteur</button></form></div>
+@endsection
