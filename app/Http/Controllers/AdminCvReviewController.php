@@ -2,7 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\CandidateDocument;\nuse App\Models\Application;
+use App\Models\CandidateDocument;
+use App\Models\Application;
 use App\Services\CvProcessing\CvIdentityRiskAnalyzer;
 use App\Services\CvProcessing\DocxAnonymizedDraftGenerator;
 use App\Services\CvProcessing\LocalCvTextExtractor;
@@ -32,7 +33,14 @@ class AdminCvReviewController extends Controller
         $item = CandidateDocument::with('candidateProfile:id,public_id,native_language')->findOrFail($document);
         abort_unless($item->document_type === 'cv', 404);
 
-        $applications = Application::with('jobOffer:id,company_id,title')\n            ->where('candidate_profile_id', $item->candidate_profile_id)\n            ->whereNull('withdrawn_at')\n            ->where('status', '!=', 'withdrawn')\n            ->latest('submitted_at')\n            ->get();\n\n        return view('admin.cv-review-show', compact('item', 'applications'));
+        $applications = Application::with('jobOffer:id,company_id,title')
+            ->where('candidate_profile_id', $item->candidate_profile_id)
+            ->whereNull('withdrawn_at')
+            ->where('status', '!=', 'withdrawn')
+            ->latest('submitted_at')
+            ->get();
+
+        return view('admin.cv-review-show', compact('item', 'applications'));
     }
 
     public function prepareDraft(
@@ -116,7 +124,41 @@ class AdminCvReviewController extends Controller
         );
     }
 
-    public function publish(Request $request, int $document): RedirectResponse\n    {\n        $data = $request->validate([\n            'application_id' => ['required', 'integer', 'exists:applications,id'],\n            'reason' => ['required', 'string', 'min:10', 'max:500'],\n        ]);\n\n        DB::transaction(function () use ($request, $document, $data) {\n            $item = CandidateDocument::whereKey($document)->lockForUpdate()->firstOrFail();\n            abort_unless($item->document_type === 'cv' && $item->processing_status === 'approved', 422, 'Le CV doit être approuvé avant publication.');\n            abort_unless($item->anonymized_disk && $item->anonymized_path && Storage::disk($item->anonymized_disk)->exists($item->anonymized_path), 422, 'Le brouillon approuvé est introuvable.');\n            abort_if(Storage::disk($item->anonymized_disk)->getVisibility($item->anonymized_path) === 'public', 422, 'Le document doit rester privé.');\n\n            $application = Application::with('jobOffer')->whereKey($data['application_id'])->lockForUpdate()->firstOrFail();\n            abort_unless($application->candidate_profile_id === $item->candidate_profile_id, 422, 'Cette candidature ne correspond pas au candidat du CV.');\n            abort_unless(! $application->withdrawn_at && $application->status !== 'withdrawn', 422, 'La candidature est retirée.');\n            $companyId = $application->jobOffer->company_id;\n\n            DB::table('candidate_cv_publications')->updateOrInsert(\n                ['application_id' => $application->id, 'candidate_document_id' => $item->id],\n                ['company_id' => $companyId, 'published_by_user_id' => $request->user()->id, 'published_at' => now(), 'revoked_at' => null, 'publication_reason' => $data['reason'], 'created_at' => now(), 'updated_at' => now()]\n            );\n            DB::table('audit_logs')->insert([\n                'actor_user_id' => $request->user()->id, 'company_id' => $companyId,\n                'action' => 'candidate.anonymized_cv_published_to_application',\n                'subject_type' => 'candidate_document', 'subject_id' => $item->id,\n                'metadata' => json_encode(['application_id' => $application->id, 'reason' => $data['reason']], JSON_THROW_ON_ERROR),\n                'created_at' => now(),\n            ]);\n        });\n\n        return back()->with('status', 'CV anonymisé publié uniquement pour cette candidature et cette entreprise.');\n    }\n\n    public function decide(Request $request, int $document): RedirectResponse
+    public function publish(Request $request, int $document): RedirectResponse
+    {
+        $data = $request->validate([
+            'application_id' => ['required', 'integer', 'exists:applications,id'],
+            'reason' => ['required', 'string', 'min:10', 'max:500'],
+        ]);
+
+        DB::transaction(function () use ($request, $document, $data) {
+            $item = CandidateDocument::whereKey($document)->lockForUpdate()->firstOrFail();
+            abort_unless($item->document_type === 'cv' && $item->processing_status === 'approved', 422, 'Le CV doit être approuvé avant publication.');
+            abort_unless($item->anonymized_disk && $item->anonymized_path && Storage::disk($item->anonymized_disk)->exists($item->anonymized_path), 422, 'Le brouillon approuvé est introuvable.');
+            abort_if(Storage::disk($item->anonymized_disk)->getVisibility($item->anonymized_path) === 'public', 422, 'Le document doit rester privé.');
+
+            $application = Application::with('jobOffer')->whereKey($data['application_id'])->lockForUpdate()->firstOrFail();
+            abort_unless($application->candidate_profile_id === $item->candidate_profile_id, 422, 'Cette candidature ne correspond pas au candidat du CV.');
+            abort_unless(! $application->withdrawn_at && $application->status !== 'withdrawn', 422, 'La candidature est retirée.');
+            $companyId = $application->jobOffer->company_id;
+
+            DB::table('candidate_cv_publications')->updateOrInsert(
+                ['application_id' => $application->id, 'candidate_document_id' => $item->id],
+                ['company_id' => $companyId, 'published_by_user_id' => $request->user()->id, 'published_at' => now(), 'revoked_at' => null, 'publication_reason' => $data['reason'], 'created_at' => now(), 'updated_at' => now()]
+            );
+            DB::table('audit_logs')->insert([
+                'actor_user_id' => $request->user()->id, 'company_id' => $companyId,
+                'action' => 'candidate.anonymized_cv_published_to_application',
+                'subject_type' => 'candidate_document', 'subject_id' => $item->id,
+                'metadata' => json_encode(['application_id' => $application->id, 'reason' => $data['reason']], JSON_THROW_ON_ERROR),
+                'created_at' => now(),
+            ]);
+        });
+
+        return back()->with('status', 'CV anonymisé publié uniquement pour cette candidature et cette entreprise.');
+    }
+
+    public function decide(Request $request, int $document): RedirectResponse
     {
         $data = $request->validate([
             'decision' => ['required', 'in:approved,blocked'],
