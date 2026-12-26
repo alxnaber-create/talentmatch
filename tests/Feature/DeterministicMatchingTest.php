@@ -1,0 +1,87 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Application;
+use App\Models\CandidateProfile;
+use App\Models\Company;
+use App\Models\JobOffer;
+use App\Models\JobRequirement;
+use App\Models\User;
+use App\Services\Matching\DeterministicMatchingService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class DeterministicMatchingTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function application(array $profileData = []): Application
+    {
+        $owner = User::create(['name' => 'Company owner', 'email' => 'owner-match@example.test', 'password' => 'password', 'account_type' => 'admin']);
+        $company = Company::create(['name' => 'Match Co', 'slug' => 'match-co', 'status' => 'verified', 'created_by' => $owner->id]);
+        $candidate = User::create(['name' => 'Candidate', 'email' => 'candidate-match@example.test', 'password' => 'password', 'account_type' => 'candidate']);
+        $profile = CandidateProfile::create(array_merge([
+            'user_id' => $candidate->id,
+            'public_id' => 'FR987654',
+            'native_language' => 'fr',
+            'visibility' => 'private',
+            'skills' => ['Excel', 'Salesforce'],
+            'languages' => [['code' => 'en', 'level' => 'B2']],
+            'years_experience' => 4,
+        ], $profileData));
+        $offer = JobOffer::create([
+            'company_id' => $company->id,
+            'created_by' => $owner->id,
+            'title' => 'Support specialist',
+            'slug' => 'support-specialist',
+            'description' => 'A customer support position.',
+            'status' => 'published',
+        ]);
+
+        return Application::create([
+            'job_offer_id' => $offer->id,
+            'candidate_profile_id' => $profile->id,
+            'status' => 'submitted',
+            'submitted_at' => now(),
+        ]);
+    }
+
+    public function test_scorecard_explains_weighted_skill_language_and_experience_matches(): void
+    {
+        $application = $this->application();
+        JobRequirement::create(['job_offer_id' => $application->job_offer_id, 'category' => 'skill', 'name' => 'Excel', 'importance' => 'required', 'weight' => 3]);
+        JobRequirement::create(['job_offer_id' => $application->job_offer_id, 'category' => 'language', 'name' => 'en', 'importance' => 'required', 'weight' => 2, 'minimum_level' => 'B2']);
+        JobRequirement::create(['job_offer_id' => $application->job_offer_id, 'category' => 'experience', 'name' => '3', 'importance' => 'preferred', 'weight' => 1]);
+
+        $scorecard = app(DeterministicMatchingService::class)->calculate($application);
+
+        $this->assertSame(100, $scorecard->score);
+        $this->assertSame(['matched', 'matched', 'matched'], array_column($scorecard->breakdown, 'status'));
+        $this->assertSame('rules-v1', $scorecard->algorithm_version);
+    }
+
+    public function test_missing_declared_competency_reduces_score_but_unknown_criteria_are_not_scored_as_failures(): void
+    {
+        $application = $this->application();
+        JobRequirement::create(['job_offer_id' => $application->job_offer_id, 'category' => 'skill', 'name' => 'Excel', 'importance' => 'required', 'weight' => 1]);
+        JobRequirement::create(['job_offer_id' => $application->job_offer_id, 'category' => 'skill', 'name' => 'Python', 'importance' => 'required', 'weight' => 1]);
+        JobRequirement::create(['job_offer_id' => $application->job_offer_id, 'category' => 'other', 'name' => 'Team leadership', 'importance' => 'preferred', 'weight' => 10]);
+
+        $scorecard = app(DeterministicMatchingService::class)->calculate($application);
+
+        $this->assertSame(50, $scorecard->score);
+        $this->assertSame(['matched', 'missing', 'unverified'], array_column($scorecard->breakdown, 'status'));
+    }
+
+    public function test_language_level_below_minimum_is_not_a_match(): void
+    {
+        $application = $this->application();
+        JobRequirement::create(['job_offer_id' => $application->job_offer_id, 'category' => 'language', 'name' => 'en', 'importance' => 'required', 'weight' => 1, 'minimum_level' => 'C1']);
+
+        $scorecard = app(DeterministicMatchingService::class)->calculate($application);
+
+        $this->assertSame(0, $scorecard->score);
+        $this->assertSame('missing', $scorecard->breakdown[0]['status']);
+    }
+}
