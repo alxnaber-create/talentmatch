@@ -11,9 +11,11 @@ use App\Models\CompanyMember;
 use App\Models\JobOffer;
 use App\Models\PrivacyConsent;
 use App\Models\User;
+use App\Notifications\OriginalCvSharedNotification;
 use App\Services\CvSharingService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
@@ -78,6 +80,7 @@ class CandidateCvSharingWorkflowTest extends TestCase
 
     public function test_interest_with_consent_creates_company_application_scoped_seven_day_grant_and_notification(): void
     {
+        Notification::fake();
         [$company, $recruiter, $profile, $application] = $this->fixture(true);
 
         $granted = app(CvSharingService::class)->registerInterest($application, $company->id, $recruiter->id);
@@ -92,10 +95,14 @@ class CandidateCvSharingWorkflowTest extends TestCase
         $grant = \Illuminate\Support\Facades\DB::table('candidate_cv_access_grants')->where('application_id', $application->id)->first();
         $this->assertEquals(now()->addDays(7)->timestamp, strtotime($grant->expires_at));
         $this->assertDatabaseHas('candidate_notifications', ['candidate_profile_id' => $profile->id, 'type' => 'original_cv_shared']);
+        Notification::assertSentOnDemand(OriginalCvSharedNotification::class, function ($notification, $channels, $notifiable) use ($profile) {
+            return in_array('mail', $channels, true) && $notifiable->routes['mail'] === $profile->user->email;
+        });
     }
 
     public function test_repeated_interest_does_not_duplicate_active_grant_or_notification(): void
     {
+        Notification::fake();
         [$company, $recruiter, $profile, $application] = $this->fixture(true);
         $service = app(CvSharingService::class);
 
@@ -105,6 +112,7 @@ class CandidateCvSharingWorkflowTest extends TestCase
         $this->assertDatabaseCount('candidate_cv_access_grants', 1);
         $this->assertDatabaseCount('candidate_notifications', 1);
         $this->assertDatabaseCount('recruiter_interests', 1);
+        Notification::assertSentOnDemandTimes(OriginalCvSharedNotification::class, 1);
     }
 
     public function test_grant_expires_after_seven_days(): void
