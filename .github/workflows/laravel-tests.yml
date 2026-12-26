@@ -30,7 +30,13 @@ jobs:
           mkdir -p database
           touch database/database.sqlite
 
-      - name: Run migrations and tests
+      - name: Run database migrations
+        env:
+          DB_CONNECTION: sqlite
+          DB_DATABASE: database/database.sqlite
+        run: php artisan migrate:fresh --force -vvv
+
+      - name: Run feature and unit tests
         env:
           DB_CONNECTION: sqlite
           DB_DATABASE: database/database.sqlite
