@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\CandidateDocument;
+use App\Models\CandidateDocument;\nuse App\Models\Application;
 use App\Services\CvProcessing\CvIdentityRiskAnalyzer;
 use App\Services\CvProcessing\DocxAnonymizedDraftGenerator;
 use App\Services\CvProcessing\LocalCvTextExtractor;
@@ -32,7 +32,7 @@ class AdminCvReviewController extends Controller
         $item = CandidateDocument::with('candidateProfile:id,public_id,native_language')->findOrFail($document);
         abort_unless($item->document_type === 'cv', 404);
 
-        return view('admin.cv-review-show', compact('item'));
+        $applications = Application::with('jobOffer:id,company_id,title')\n            ->where('candidate_profile_id', $item->candidate_profile_id)\n            ->whereNull('withdrawn_at')\n            ->where('status', '!=', 'withdrawn')\n            ->latest('submitted_at')\n            ->get();\n\n        return view('admin.cv-review-show', compact('item', 'applications'));
     }
 
     public function prepareDraft(
