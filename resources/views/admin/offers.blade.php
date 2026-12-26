@@ -29,7 +29,7 @@
             <tbody>
             @forelse($offers as $item)
                 <tr style="border-top:1px solid #e4e8f0">
-                    <td style="padding:14px 6px"><strong>{{ $item->title }}</strong><br><span class="muted">#{{ $item->id }}</span></td>
+                    <td style="padding:14px 6px"><strong>{{ $item->title }}</strong><br><span class="muted">#{{ $item->id }}</span><br><a class="btn secondary" style="display:inline-block;margin-top:8px" href="{{ route('admin.offers.show',$item->id) }}">Consulter l’offre</a></td>
                     <td>{{ $item->company_name }}<br><span class="muted">Entreprise : {{ $item->company_status }}</span></td>
                     <td>{{ $item->city ?: '—' }} {{ $item->country_code }}</td>
                     <td><span class="pill">{{ ['draft'=>'Brouillon','pending_review'=>'À valider','published'=>'Publiée','paused'=>'Suspendue','closed'=>'Clôturée','rejected'=>'Refusée'][$item->status] ?? $item->status }}</span></td>
