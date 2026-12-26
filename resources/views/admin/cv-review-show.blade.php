@@ -8,6 +8,22 @@
     @if (session('status'))<div class="alert alert-success">{{ session('status') }}</div>@endif
     @if ($errors->any())<div class="alert alert-error">{{ $errors->first() }}</div>@endif
 
+    @if($item->processing_error)
+        <div class="alert alert-error">Erreur de traitement : {{ $item->processing_error }}</div>
+    @endif
+    @if($item->processing_metadata)
+        <h2>Résultats des contrôles automatiques</h2>
+        <p>Analyse : <strong>{{ $item->processing_metadata['risk_status'] ?? 'non disponible' }}</strong></p>
+        @if(!empty($item->processing_metadata['risk_flags']))
+            <ul>@foreach($item->processing_metadata['risk_flags'] as $flag)<li>{{ $flag }}</li>@endforeach</ul>
+        @else
+            <p class="muted">Aucun identifiant direct détecté par les contrôles limités. Cela ne constitue pas une preuve d’anonymisation.</p>
+        @endif
+        @if(!empty($item->processing_metadata['generator_warning']))
+            <div class="alert alert-warning">{{ $item->processing_metadata['generator_warning'] }}</div>
+        @endif
+    @endif
+
     <h2>Préparation du brouillon</h2>
     @if(!$item->anonymized_path)
         <p>Pour les DOCX compatibles, lancez l’extraction locale et la création d’un brouillon privé. Les PDF restent en revue tant que leur parseur local n’est pas configuré.</p>
