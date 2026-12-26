@@ -7,6 +7,7 @@ use App\Http\Controllers\AdminOfferController;
 use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CandidateOfferController;
+use App\Http\Controllers\CandidateNotificationController;
 use App\Http\Controllers\CandidateApplicationController;
 use App\Http\Controllers\CandidateDocumentController;
 use App\Http\Controllers\CandidateLanguageAssessmentController;
@@ -61,6 +62,8 @@ Route::middleware(['auth', 'account.active'])->group(function () {
 
     Route::get('/candidat/tableau-de-bord', [AuthController::class, 'candidateDashboard'])->middleware('verified')
         ->name('candidate.dashboard');
+    Route::get('/candidat/notifications', [CandidateNotificationController::class, 'index'])->middleware('verified')->name('candidate.notifications.index');
+    Route::post('/candidat/notifications/{notification}/lue', [CandidateNotificationController::class, 'markRead'])->whereNumber('notification')->middleware(['verified', 'throttle:30,1'])->name('candidate.notifications.read');
     Route::get('/candidat/profil', [CandidateProfileController::class, 'edit'])->name('candidate.profile.edit');
     Route::put('/candidat/profil', [CandidateProfileController::class, 'update'])->name('candidate.profile.update');
     Route::post('/candidat/confidentialite/retirer-partage-cv', [CandidatePrivacyController::class, 'withdrawOriginalCvSharing'])->middleware('throttle:5,1')->name('candidate.privacy.withdraw-cv-sharing');
