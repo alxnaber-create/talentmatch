@@ -19,7 +19,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'account.active' => EnsureActiveAccount::class,
             'company.verified' => EnsureVerifiedCompany::class,
         ]);
+        $middleware->validateCsrfTokens(except: ['stripe/webhook']);
     })
-    ->withMiddleware(function (Middleware $middleware): void {\n        $middleware->validateCsrfTokens(except: ['stripe/webhook']);\n    })\n    ->withExceptions(function (Exceptions $exceptions): void {
+    ->withExceptions(function (Exceptions $exceptions): void {
         //
     })->create();
