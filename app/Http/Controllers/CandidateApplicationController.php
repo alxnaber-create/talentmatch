@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Application;
 use App\Models\JobOffer;
+use App\Services\CvSharingService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -61,7 +62,7 @@ class CandidateApplicationController extends Controller
         return redirect()->route('candidate.applications.index')->with('status', 'Votre candidature a été envoyée.');
     }
 
-    public function withdraw(Request $request, int $application): RedirectResponse
+    public function withdraw(Request $request, int $application, CvSharingService $sharing): RedirectResponse
     {
         $profile = $this->profile($request);
         DB::transaction(function () use ($profile, $application, $request) {
@@ -78,6 +79,7 @@ class CandidateApplicationController extends Controller
                 'created_at' => now(),
             ]);
         });
-        return back()->with('status', 'Votre candidature a été retirée.');
+        $sharing->revokeApplicationGrant((int) $application, $request->user()->id);
+        return back()->with('status', 'Votre candidature a été retirée. Les accès au CV original liés à cette candidature ont été révoqués.');
     }
 }
