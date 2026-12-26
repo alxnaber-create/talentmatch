@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Company;
 use App\Models\CompanyInvitation;
 use App\Models\CompanyMember;
 use App\Models\User;
@@ -31,13 +30,28 @@ class RecruiterTeamController extends Controller
         abort_unless(in_array($membership->role, ['owner', 'admin'], true), 403, 'Seuls les propriétaires et administrateurs peuvent gérer l’équipe.');
     }
 
+    private function invitationUrl(string $token): string
+    {
+        return route('recruiter.team.invitation', ['token' => $token]);
+    }
+
+    private function sendInvitation(CompanyInvitation $invitation, string $token): void
+    {
+        $url = $this->invitationUrl($token);
+        Mail::raw("Vous êtes invité à rejoindre l’équipe {$invitation->company->name} sur TalentMatch. Connectez-vous avec cette adresse e-mail puis acceptez l’invitation : {$url}\n\nCe lien expire dans 7 jours.", function ($message) use ($invitation) {
+            $message->to($invitation->email)->subject('Invitation à rejoindre ' . $invitation->company->name . ' sur TalentMatch');
+        });
+    }
+
     public function index(Request $request): View
     {
         $membership = $this->membership($request);
         $this->manager($membership);
         $company = $membership->company;
-        $members = CompanyMember::with('user')->where('company_id', $company->id)->where('status', 'active')->orderByRaw("CASE role WHEN 'owner' THEN 0 WHEN 'admin' THEN 1 ELSE 2 END")->get();
-        $invitations = CompanyInvitation::where('company_id', $company->id)->whereNull('accepted_at')->whereNull('revoked_at')->latest()->get();
+        $members = CompanyMember::with('user')->where('company_id', $company->id)->where('status', 'active')
+            ->orderByRaw("CASE role WHEN 'owner' THEN 0 WHEN 'admin' THEN 1 ELSE 2 END")->get();
+        $invitations = CompanyInvitation::where('company_id', $company->id)
+            ->whereNull('accepted_at')->whereNull('revoked_at')->latest()->get();
         return view('recruiter.team.index', compact('company', 'members', 'invitations'));
     }
 
@@ -53,6 +67,9 @@ class RecruiterTeamController extends Controller
         $user = User::whereRaw('LOWER(email) = ?', [$email])->first();
         abort_unless($user && $user->account_type === 'recruiter' && $user->status === 'active' && $user->hasVerifiedEmail(), 422, 'Le collaborateur doit déjà posséder un compte recruteur actif et une adresse e-mail vérifiée.');
         abort_if(CompanyMember::where('company_id', $membership->company_id)->where('user_id', $user->id)->where('status', 'active')->exists(), 422, 'Cette personne est déjà membre de l’entreprise.');
+        abort_if(CompanyInvitation::where('company_id', $membership->company_id)->whereRaw('LOWER(email) = ?', [$email])
+            ->whereNull('accepted_at')->whereNull('revoked_at')->where('expires_at', '>', now())->exists(),
+            422, 'Une invitation est déjà en attente pour cette adresse e-mail.');
 
         $token = Str::random(64);
         $invitation = CompanyInvitation::create([
@@ -63,11 +80,8 @@ class RecruiterTeamController extends Controller
             'token_hash' => hash('sha256', $token),
             'expires_at' => now()->addDays(7),
         ]);
-        $url = route('recruiter.team.accept', ['token' => $token]);
         try {
-            Mail::raw("Vous êtes invité à rejoindre l’équipe {$membership->company->name} sur TalentMatch. Connectez-vous avec cette adresse e-mail puis acceptez l’invitation : {$url}\n\nCe lien expire dans 7 jours.", function ($message) use ($email, $membership) {
-                $message->to($email)->subject('Invitation à rejoindre ' . $membership->company->name . ' sur TalentMatch');
-            });
+            $this->sendInvitation($invitation, $token);
         } catch (\Throwable $exception) {
             $invitation->delete();
             report($exception);
@@ -84,7 +98,7 @@ class RecruiterTeamController extends Controller
 
     public function showInvitation(Request $request, string $token): View
     {
-        abort_unless($request->user()->account_type === 'recruiter' && $request->user()->hasVerifiedEmail(), 403);
+        abort_unless($request->user()->account_type === 'recruiter' && $request->user()->status === 'active' && $request->user()->hasVerifiedEmail(), 403);
         $invitation = CompanyInvitation::where('token_hash', hash('sha256', $token))->firstOrFail();
         abort_if($invitation->accepted_at || $invitation->revoked_at || $invitation->expires_at->isPast(), 410, 'Cette invitation n’est plus valide.');
         abort_unless(mb_strtolower($request->user()->email) === mb_strtolower($invitation->email), 403, 'Cette invitation a été envoyée à une autre adresse e-mail.');
@@ -93,24 +107,67 @@ class RecruiterTeamController extends Controller
 
     public function accept(Request $request, string $token): RedirectResponse
     {
-        abort_unless($request->user()->account_type === 'recruiter' && $request->user()->hasVerifiedEmail(), 403);
+        abort_unless($request->user()->account_type === 'recruiter' && $request->user()->status === 'active' && $request->user()->hasVerifiedEmail(), 403);
         $invitation = CompanyInvitation::where('token_hash', hash('sha256', $token))->firstOrFail();
         abort_if($invitation->accepted_at || $invitation->revoked_at || $invitation->expires_at->isPast(), 410, 'Cette invitation n’est plus valide.');
         abort_unless(mb_strtolower($request->user()->email) === mb_strtolower($invitation->email), 403, 'Cette invitation a été envoyée à une autre adresse e-mail.');
 
         DB::transaction(function () use ($request, $invitation) {
-            CompanyMember::firstOrCreate(
-                ['company_id' => $invitation->company_id, 'user_id' => $request->user()->id],
-                ['role' => $invitation->role, 'status' => 'active']
-            );
-            $invitation->update(['accepted_at' => now()]);
+            $lockedInvitation = CompanyInvitation::whereKey($invitation->id)->lockForUpdate()->firstOrFail();
+            abort_if($lockedInvitation->accepted_at || $lockedInvitation->revoked_at || $lockedInvitation->expires_at->isPast(), 410, 'Cette invitation n’est plus valide.');
+            $member = CompanyMember::firstOrNew([
+                'company_id' => $lockedInvitation->company_id,
+                'user_id' => $request->user()->id,
+            ]);
+            $member->role = $lockedInvitation->role;
+            $member->status = 'active';
+            $member->save();
+
+            $lockedInvitation->update(['accepted_at' => now()]);
             DB::table('audit_logs')->insert([
-                'actor_user_id' => $request->user()->id, 'company_id' => $invitation->company_id,
+                'actor_user_id' => $request->user()->id, 'company_id' => $lockedInvitation->company_id,
                 'action' => 'company.invitation_accepted', 'subject_type' => 'company_invitation',
-                'subject_id' => $invitation->id, 'created_at' => now(),
+                'subject_id' => $lockedInvitation->id, 'created_at' => now(),
             ]);
         });
         return redirect()->route('recruiter.dashboard')->with('status', 'Vous avez rejoint l’entreprise ' . $invitation->company->name . '.');
+    }
+
+    public function resendInvitation(Request $request, int $invitation): RedirectResponse
+    {
+        $membership = $this->membership($request);
+        $this->manager($membership);
+        $pending = CompanyInvitation::where('company_id', $membership->company_id)->whereKey($invitation)
+            ->whereNull('accepted_at')->whereNull('revoked_at')->firstOrFail();
+        $token = Str::random(64);
+        try {
+            $this->sendInvitation($pending, $token);
+        } catch (\Throwable $exception) {
+            report($exception);
+            return back()->withErrors(['email' => 'Le nouvel e-mail n’a pas pu être envoyé. L’ancien lien reste inchangé.']);
+        }
+        $pending->update(['token_hash' => hash('sha256', $token), 'expires_at' => now()->addDays(7)]);
+        DB::table('audit_logs')->insert([
+            'actor_user_id' => $request->user()->id, 'company_id' => $membership->company_id,
+            'action' => 'company.invitation_resent', 'subject_type' => 'company_invitation',
+            'subject_id' => $pending->id, 'created_at' => now(),
+        ]);
+        return back()->with('status', 'Une nouvelle invitation a été envoyée. L’ancien lien est désormais invalide.');
+    }
+
+    public function revokeInvitation(Request $request, int $invitation): RedirectResponse
+    {
+        $membership = $this->membership($request);
+        $this->manager($membership);
+        $pending = CompanyInvitation::where('company_id', $membership->company_id)->whereKey($invitation)
+            ->whereNull('accepted_at')->whereNull('revoked_at')->firstOrFail();
+        $pending->update(['revoked_at' => now()]);
+        DB::table('audit_logs')->insert([
+            'actor_user_id' => $request->user()->id, 'company_id' => $membership->company_id,
+            'action' => 'company.invitation_revoked', 'subject_type' => 'company_invitation',
+            'subject_id' => $pending->id, 'created_at' => now(),
+        ]);
+        return back()->with('status', 'Invitation révoquée.');
     }
 
     public function updateRole(Request $request, int $member): RedirectResponse

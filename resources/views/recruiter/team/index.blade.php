@@ -35,9 +35,28 @@
         </div>
     @endforeach
 
-    <h2 style="margin-top:30px">Invitations en attente</h2>
+    <h2 style="margin-top:30px">Invitations</h2>
     @forelse($invitations as $invitation)
-        <div style="padding:12px 0;border-top:1px solid #e4e8f0"><strong>{{ $invitation->email }}</strong><p class="muted">{{ $invitation->role }} · Expire le {{ $invitation->expires_at->format('d/m/Y H:i') }}</p></div>
+        <div style="padding:12px 0;border-top:1px solid #e4e8f0;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:center">
+            <div>
+                <strong>{{ $invitation->email }}</strong>
+                <p class="muted">{{ $invitation->role }} ·
+                    @if($invitation->expires_at->isPast())
+                        <span style="color:#b42318">Expirée le {{ $invitation->expires_at->format('d/m/Y H:i') }}</span>
+                    @else
+                        Expire le {{ $invitation->expires_at->format('d/m/Y H:i') }}
+                    @endif
+                </p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <form method="POST" action="{{ route('recruiter.team.invitation.resend', $invitation->id) }}">@csrf
+                    <button class="btn secondary" type="submit">Renvoyer / renouveler</button>
+                </form>
+                <form method="POST" action="{{ route('recruiter.team.invitation.revoke', $invitation->id) }}" onsubmit="return confirm('Révoquer cette invitation ?')">@csrf @method('DELETE')
+                    <button class="btn secondary" type="submit">Révoquer</button>
+                </form>
+            </div>
+        </div>
     @empty
         <p class="muted">Aucune invitation en attente.</p>
     @endforelse
