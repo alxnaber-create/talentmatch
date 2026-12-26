@@ -74,7 +74,7 @@ class RecruiterApplicationController extends Controller
         );
     }
 
-    public function updateStatus(Request $request, int $application): RedirectResponse
+    public function registerInterest(Request $request, int $application, CvSharingService $sharing): RedirectResponse\n    {\n        $company = $this->companyFor($request);\n        $item = Application::whereHas('jobOffer', fn ($q) => $q->where('company_id', $company->id))->findOrFail($application);\n        $granted = $sharing->registerInterest($item, $company->id, $request->user()->id);\n        return back()->with('status', $granted\n            ? 'Intérêt enregistré. Le CV original est accessible temporairement selon votre autorisation.'\n            : 'Intérêt enregistré. Aucun accès au CV original : le candidat n’a pas donné ou a retiré son autorisation.');\n    }\n\n    public function downloadOriginalCv(Request $request, int $application, CvSharingService $sharing): StreamedResponse\n    {\n        $company = $this->companyFor($request);\n        $item = Application::whereHas('jobOffer', fn ($q) => $q->where('company_id', $company->id))->findOrFail($application);\n        return $sharing->downloadOriginal($item, $company->id, $request->user()->id);\n    }\n\n    public function updateStatus(Request $request, int $application): RedirectResponse
     {
         $company = $this->companyFor($request);
         $data = $request->validate([
