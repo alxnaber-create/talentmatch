@@ -59,7 +59,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/candidat/tableau-de-bord', [AuthController::class, 'candidateDashboard'])
         ->name('candidate.dashboard');
     Route::get('/candidat/profil', [CandidateProfileController::class, 'edit'])->name('candidate.profile.edit');
-    Route::put('/candidat/profil', [CandidateProfileController::class, 'update'])->name('candidate.profile.update');\n    Route::post('/candidat/confidentialite/retirer-partage-cv', [CandidatePrivacyController::class, 'withdrawOriginalCvSharing'])->middleware('throttle:5,1')->name('candidate.privacy.withdraw-cv-sharing');
+    Route::put('/candidat/profil', [CandidateProfileController::class, 'update'])->name('candidate.profile.update');
+    Route::post('/candidat/confidentialite/retirer-partage-cv', [CandidatePrivacyController::class, 'withdrawOriginalCvSharing'])->middleware('throttle:5,1')->name('candidate.privacy.withdraw-cv-sharing');
     Route::get('/candidat/cv', [CandidateDocumentController::class, 'index'])->middleware('verified')->name('candidate.documents.index');
     Route::post('/candidat/cv', [CandidateDocumentController::class, 'store'])->middleware(['verified', 'throttle:5,1'])->name('candidate.documents.store');
     Route::get('/candidat/cv/{document}', [CandidateDocumentController::class, 'download'])->whereNumber('document')->middleware('verified')->name('candidate.documents.download');
@@ -74,7 +75,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/recruteur/tableau-de-bord', [AuthController::class, 'recruiterDashboard'])
         ->name('recruiter.dashboard');
     Route::get('/recruteur/candidatures', [RecruiterApplicationController::class, 'index'])->middleware('company.verified')->name('recruiter.applications.index');
-    Route::post('/recruteur/candidatures/{application}/interet', [RecruiterApplicationController::class, 'registerInterest'])->whereNumber('application')->middleware(['company.verified', 'throttle:10,1'])->name('recruiter.applications.interest');\n    Route::get('/recruteur/candidatures/{application}/cv-original', [RecruiterApplicationController::class, 'downloadOriginalCv'])->whereNumber('application')->middleware(['company.verified', 'throttle:5,1'])->name('recruiter.applications.cv-original');\n    Route::get('/recruteur/candidatures/{application}/cv-anonymise', [RecruiterApplicationController::class, 'downloadApprovedCv'])->whereNumber('application')->middleware(['company.verified', 'throttle:10,1'])->name('recruiter.applications.cv');
+    Route::post('/recruteur/candidatures/{application}/interet', [RecruiterApplicationController::class, 'registerInterest'])->whereNumber('application')->middleware(['company.verified', 'throttle:10,1'])->name('recruiter.applications.interest');
+    Route::get('/recruteur/candidatures/{application}/cv-original', [RecruiterApplicationController::class, 'downloadOriginalCv'])->whereNumber('application')->middleware(['company.verified', 'throttle:5,1'])->name('recruiter.applications.cv-original');
+    Route::get('/recruteur/candidatures/{application}/cv-anonymise', [RecruiterApplicationController::class, 'downloadApprovedCv'])->whereNumber('application')->middleware(['company.verified', 'throttle:10,1'])->name('recruiter.applications.cv');
     Route::patch('/recruteur/candidatures/{application}/statut', [RecruiterApplicationController::class, 'updateStatus'])->whereNumber('application')->middleware('company.verified')->name('recruiter.applications.status');
 
     Route::prefix('recruteur/offres')->name('recruiter.offers.')->middleware(['company.verified'])->group(function () {
