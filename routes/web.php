@@ -78,6 +78,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/entreprises', [AdminCompanyController::class, 'index'])->name('companies.index');
         Route::patch('/entreprises/{company}/statut', [AdminCompanyController::class, 'updateStatus'])->name('companies.status');
         Route::get('/offres', [AdminOfferController::class, 'index'])->name('offers.index');
+        Route::get('/offres/{offer}', [AdminOfferController::class, 'show'])->whereNumber('offer')->name('offers.show');
         Route::patch('/offres/{offer}/statut', [AdminOfferController::class, 'updateStatus'])->name('offers.status');
         Route::get('/journal-audit', fn () => view('admin.audit', ['logs' => DB::table('audit_logs')->latest('created_at')->paginate(50)]))->name('audit.index');
     });
