@@ -1,8 +1,8 @@
 <?php
 
-namespace App\\Services\\CvProcessing;
+namespace App\Services\CvProcessing;
 
-use App\\Models\\CandidateDocument;
+use App\Models\CandidateDocument;
 use DOMDocument;
 use DOMXPath;
 use RuntimeException;
@@ -19,11 +19,11 @@ class LocalCvTextExtractor
         $disk = $document->original_disk;
         $path = $document->original_path;
 
-        if (!$disk || !$path || !\\Illuminate\\Support\\Facades\\Storage::disk($disk)->exists($path)) {
+        if (!$disk || !$path || !\Illuminate\Support\Facades\Storage::disk($disk)->exists($path)) {
             return $this->review('source_missing');
         }
 
-        $absolutePath = \\Illuminate\\Support\\Facades\\Storage::disk($disk)->path($path);
+        $absolutePath = \Illuminate\Support\Facades\Storage::disk($disk)->path($path);
         $extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
 
         try {
@@ -38,12 +38,12 @@ class LocalCvTextExtractor
             }
         } catch (RuntimeException $exception) {
             return $this->review($exception->getMessage());
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             report($exception);
             return $this->review('local_extraction_failed');
         }
 
-        $text = trim(preg_replace('/[\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F]/u', ' ', $text) ?? '');
+        $text = trim(preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F]/u', ' ', $text) ?? '');
         if (mb_strlen($text) < 80) {
             return $this->review('insufficient_text_or_scanned_document');
         }
