@@ -135,4 +135,20 @@ class CandidateCvSharingWorkflowTest extends TestCase
             ->get(route('recruiter.applications.cv-original', $application->id))
             ->assertForbidden();
     }
+
+    public function test_withdrawing_application_revokes_its_original_cv_grant(): void
+    {
+        [$company, $recruiter, $profile, $application] = $this->fixture(true);
+        app(CvSharingService::class)->registerInterest($application, $company->id, $recruiter->id);
+
+        $this->actingAs($profile->user)
+            ->post(route('candidate.applications.withdraw', $application->id))
+            ->assertRedirect();
+
+        $grant = \\Illuminate\\Support\\Facades\\DB::table('candidate_cv_access_grants')->where('application_id', $application->id)->first();
+        $this->assertNotNull($grant->revoked_at);
+        $this->actingAs($recruiter)
+            ->get(route('recruiter.applications.cv-original', $application->id))
+            ->assertForbidden();
+    }
 }
