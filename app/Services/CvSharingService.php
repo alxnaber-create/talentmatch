@@ -40,6 +40,9 @@ class CvSharingService
             $consent = DB::table('privacy_consents')
                 ->where('candidate_profile_id', $application->candidate_profile_id)
                 ->where('purpose', self::PURPOSE)
+                ->where('policy_version', \\App\\Models\\PrivacyConsent::CV_SHARING_POLICY_VERSION)
+                ->where('policy_text', \\App\\Models\\PrivacyConsent::CV_SHARING_POLICY_TEXT)
+                ->where('policy_hash', \\App\\Models\\PrivacyConsent::currentPolicyHash())
                 ->where('granted', true)->whereNull('withdrawn_at')
                 ->latest('granted_at')->first();
 
@@ -146,8 +149,11 @@ class CvSharingService
 
         $consent = DB::table('privacy_consents')
             ->where('candidate_profile_id', $application->candidate_profile_id)
-            ->where('purpose', self::PURPOSE)->where('granted', true)
-            ->whereNull('withdrawn_at')->exists();
+            ->where('purpose', self::PURPOSE)
+            ->where('policy_version', \\App\\Models\\PrivacyConsent::CV_SHARING_POLICY_VERSION)
+            ->where('policy_text', \\App\\Models\\PrivacyConsent::CV_SHARING_POLICY_TEXT)
+            ->where('policy_hash', \\App\\Models\\PrivacyConsent::currentPolicyHash())
+            ->where('granted', true)->whereNull('withdrawn_at')->exists();
 
         abort_unless($grant && $consent && !$application->withdrawn_at && $application->status !== 'withdrawn', 403);
 
