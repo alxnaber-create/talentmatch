@@ -17,5 +17,5 @@ class Application extends Model
 
     public function jobOffer(): BelongsTo { return $this->belongsTo(JobOffer::class); }
     public function candidateProfile(): BelongsTo { return $this->belongsTo(CandidateProfile::class); }
-    public function events(): HasMany { return $this->hasMany(ApplicationEvent::class); }
+    public function events(): HasMany { return $this->hasMany(ApplicationEvent::class); }\n    public function cvPublications(): HasMany { return $this->hasMany(CandidateCvPublication::class); }
 }
