@@ -162,6 +162,7 @@ class AdminCvReviewWorkflowTest extends TestCase
         $document = $this->candidateDocument();
         $draftPath = 'candidate-cvs/' . $document->candidate_profile_id . '/anonymized-drafts/approved.docx';
         Storage::disk('local')->put($draftPath, 'reviewed draft');
+        Storage::disk('local')->setVisibility($draftPath, 'private');
         $document->anonymized_disk = 'local';
         $document->anonymized_path = $draftPath;
         $document->processing_metadata = [
