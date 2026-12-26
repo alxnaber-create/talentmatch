@@ -78,6 +78,13 @@ Route::middleware('auth')->group(function () {
     Route::get('/candidat/candidatures', [CandidateApplicationController::class, 'index'])->name('candidate.applications.index');
     Route::post('/candidat/candidatures/{application}/retirer', [CandidateApplicationController::class, 'withdraw'])->whereNumber('application')->middleware('throttle:10,1')->name('candidate.applications.withdraw');
 
+    Route::get('/recruteur/invitation/{token}', [RecruiterTeamController::class, 'showInvitation'])->middleware('verified')->name('recruiter.team.invitation');
+    Route::post('/recruteur/invitation/{token}', [RecruiterTeamController::class, 'accept'])->middleware(['verified', 'throttle:5,1'])->name('recruiter.team.accept');
+    Route::get('/recruteur/equipe', [RecruiterTeamController::class, 'index'])->middleware('company.verified')->name('recruiter.team.index');
+    Route::post('/recruteur/equipe/invitations', [RecruiterTeamController::class, 'invite'])->middleware(['company.verified', 'throttle:5,1'])->name('recruiter.team.invite');
+    Route::patch('/recruteur/equipe/membres/{member}/role', [RecruiterTeamController::class, 'updateRole'])->whereNumber('member')->middleware('company.verified')->name('recruiter.team.role');
+    Route::delete('/recruteur/equipe/membres/{member}', [RecruiterTeamController::class, 'remove'])->whereNumber('member')->middleware('company.verified')->name('recruiter.team.remove');
+
     Route::get('/recruteur/tableau-de-bord', [AuthController::class, 'recruiterDashboard'])
         ->name('recruiter.dashboard');
     Route::get('/recruteur/candidatures/{application}/evaluation-audio/{slot}', [RecruiterApplicationController::class, 'assessmentAudio'])->whereNumber('application')->middleware('company.verified')->name('recruiter.assessments.audio');
