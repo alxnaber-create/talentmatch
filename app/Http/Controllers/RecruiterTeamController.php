@@ -82,6 +82,15 @@ class RecruiterTeamController extends Controller
         return back()->with('status', 'Invitation envoyée. Elle expire dans sept jours.');
     }
 
+    public function showInvitation(Request $request, string $token): View
+    {
+        abort_unless($request->user()->account_type === 'recruiter' && $request->user()->hasVerifiedEmail(), 403);
+        $invitation = CompanyInvitation::where('token_hash', hash('sha256', $token))->firstOrFail();
+        abort_if($invitation->accepted_at || $invitation->revoked_at || $invitation->expires_at->isPast(), 410, 'Cette invitation n’est plus valide.');
+        abort_unless(mb_strtolower($request->user()->email) === mb_strtolower($invitation->email), 403, 'Cette invitation a été envoyée à une autre adresse e-mail.');
+        return view('recruiter.team.accept', compact('invitation', 'token'));
+    }
+
     public function accept(Request $request, string $token): RedirectResponse
     {
         abort_unless($request->user()->account_type === 'recruiter' && $request->user()->hasVerifiedEmail(), 403);
