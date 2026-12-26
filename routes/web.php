@@ -73,6 +73,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/recruteur/tableau-de-bord', [AuthController::class, 'recruiterDashboard'])
         ->name('recruiter.dashboard');
     Route::get('/recruteur/candidatures', [RecruiterApplicationController::class, 'index'])->middleware('company.verified')->name('recruiter.applications.index');
+    Route::get('/recruteur/candidatures/{application}/cv-anonymise', [RecruiterApplicationController::class, 'downloadApprovedCv'])->whereNumber('application')->middleware(['company.verified', 'throttle:10,1'])->name('recruiter.applications.cv');
     Route::patch('/recruteur/candidatures/{application}/statut', [RecruiterApplicationController::class, 'updateStatus'])->whereNumber('application')->middleware('company.verified')->name('recruiter.applications.status');
 
     Route::prefix('recruteur/offres')->name('recruiter.offers.')->middleware(['company.verified'])->group(function () {
