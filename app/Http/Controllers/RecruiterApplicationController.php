@@ -15,12 +15,14 @@ class RecruiterApplicationController extends Controller
     private function companyFor(Request $request)
     {
         abort_unless($request->user()->account_type === 'recruiter', 403);
-        $membership = $request->user()->companyMemberships()->with('company')
+        $memberships = $request->user()->companyMemberships()->with('company')
             ->where('status', 'active')
             ->whereHas('company', fn ($q) => $q->where('status', 'verified'))
-            ->first();
-        abort_unless($membership?->company, 403);
-        return $membership->company;
+            ->get();
+
+        // Never silently select a tenant when the recruiter belongs to several companies.
+        abort_unless($memberships->count() === 1, 403, 'Un seul rattachement à une entreprise vérifiée est requis pour accéder à cet espace.');
+        return $memberships->first()->company;
     }
 
     public function index(Request $request): View
