@@ -7,6 +7,7 @@ use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\AuthController;
 use Illuminate\Foundation\Auth\EmailVerificationRequest;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'welcome')->name('home');
@@ -55,6 +56,6 @@ Route::middleware('auth')->group(function () {
         Route::patch('/entreprises/{company}/statut', [AdminCompanyController::class, 'updateStatus'])->name('companies.status');
         Route::get('/offres', [AdminOfferController::class, 'index'])->name('offers.index');
         Route::patch('/offres/{offer}/statut', [AdminOfferController::class, 'updateStatus'])->name('offers.status');
-        Route::get('/journal-audit', fn () => view('admin.audit', ['logs' => \\Illuminate\\Support\\Facades\\DB::table('audit_logs')->latest('created_at')->paginate(50)]))->name('audit.index');
+        Route::get('/journal-audit', fn () => view('admin.audit', ['logs' => DB::table('audit_logs')->latest('created_at')->paginate(50)]))->name('audit.index');
     });
 });
