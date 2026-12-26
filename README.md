@@ -50,7 +50,8 @@ Paid plans start with a 14-day Stripe trial without requiring a payment method a
    - `customer.subscription.deleted`
    - `invoice.payment_failed`
 5. Set `STRIPE_WEBHOOK_SECRET` to the signing secret for that endpoint.
-6. Run `php artisan migrate --force` during deployment, then refresh cached configuration if config caching is enabled.
+6. Configure the Stripe Customer Portal in the Stripe Dashboard (subscription changes and cancellation), and verify the company billing contact and VAT/tax setup before going live. The current integration does not calculate VAT itself; configure Stripe Tax or your approved tax workflow before accepting real payments in the EU.
+7. Run `php artisan migrate --force` during deployment, then refresh cached configuration if config caching is enabled.
 
 The webhook verifies the Stripe signature and timestamp, stores event IDs for idempotency, and synchronizes subscription status and period dates. Do not mark an account as paid based on the browser success redirect: the signed webhook is authoritative.
 
