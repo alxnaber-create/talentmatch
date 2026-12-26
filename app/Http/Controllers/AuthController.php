@@ -181,7 +181,48 @@ class AuthController extends Controller
     public function recruiterDashboard(): View|RedirectResponse
     {
         abort_unless(Auth::user()->account_type === 'recruiter', 403);
-        $company = Auth::user()->companyMemberships()->with('company')->where('status', 'active')->first()?->company;
-        return view('dashboards.recruiter', compact('company'));
+        $memberships = Auth::user()->companyMemberships()->with('company')
+            ->where('status', 'active')->get();
+        $verified = $memberships->filter(fn ($membership) => $membership->company?->status === 'verified')->values();
+        $company = $verified->count() === 1 ? $verified->first()->company : ($memberships->count() === 1 ? $memberships->first()->company : null);
+        $assessmentRows = collect();
+        $assessmentStats = ['applications' => 0, 'audio_submitted' => 0, 'quiz_completed' => 0, 'reviews' => 0];
+
+        if ($company && $company->status === 'verified' && $verified->count() === 1) {
+            $base = DB::table('applications')
+                ->join('job_offers', 'job_offers.id', '=', 'applications.job_offer_id')
+                ->join('candidate_profiles', 'candidate_profiles.id', '=', 'applications.candidate_profile_id')
+                ->leftJoin('candidate_language_assessments', 'candidate_language_assessments.candidate_profile_id', '=', 'candidate_profiles.id')
+                ->leftJoin('application_language_reviews', function ($join) use ($company) {
+                    $join->on('application_language_reviews.application_id', '=', 'applications.id')
+                        ->where('application_language_reviews.company_id', '=', $company->id);
+                })
+                ->where('job_offers.company_id', $company->id)
+                ->whereNull('applications.withdrawn_at')
+                ->where('applications.status', '!=', 'withdrawn');
+
+            $assessmentStats = [
+                'applications' => (clone $base)->count(),
+                'audio_submitted' => (clone $base)->whereNotNull('candidate_language_assessments.audio_submitted_at')->count(),
+                'quiz_completed' => (clone $base)->whereNotNull('candidate_language_assessments.quiz_completed_at')->count(),
+                'reviews' => (clone $base)->whereNotNull('application_language_reviews.id')->count(),
+            ];
+
+            $assessmentRows = (clone $base)
+                ->select(
+                    'applications.id as application_id', 'applications.status as application_status',
+                    'applications.submitted_at', 'candidate_profiles.public_id',
+                    'candidate_language_assessments.native_language',
+                    'candidate_language_assessments.audio_submitted_at',
+                    'candidate_language_assessments.quiz_completed_at',
+                    'candidate_language_assessments.english_level',
+                    'candidate_language_assessments.native_level',
+                    'candidate_language_assessments.quiz_score',
+                    'application_language_reviews.id as review_id',
+                    'job_offers.title as offer_title'
+                )
+                ->orderByDesc('applications.submitted_at')->limit(10)->get();
+        }
+        return view('dashboards.recruiter', compact('company', 'assessmentStats', 'assessmentRows'));
     }
 }
