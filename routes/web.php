@@ -23,13 +23,20 @@ Route::middleware('guest')->group(function () {
 
 Route::middleware('auth')->group(function () {
     Route::get('/verification-email', fn () => auth()->user()->hasVerifiedEmail()
-        ? redirect()->route(auth()->user()->account_type === 'recruiter' ? 'recruiter.dashboard' : 'candidate.dashboard')
+        ? redirect()->route(match (auth()->user()->account_type) {
+            'admin' => 'admin.dashboard',
+            'recruiter' => 'recruiter.dashboard',
+            default => 'candidate.dashboard',
+        })
         : view('auth.verify-email'))->name('verification.notice');
 
     Route::get('/verification-email/{id}/{hash}', function (EmailVerificationRequest $request) {
         $request->fulfill();
-        return redirect()->route($request->user()->account_type === 'recruiter' ? 'recruiter.dashboard' : 'candidate.dashboard')
-            ->with('status', 'Adresse e-mail vérifiée.');
+        return redirect()->route(match ($request->user()->account_type) {
+            'admin' => 'admin.dashboard',
+            'recruiter' => 'recruiter.dashboard',
+            default => 'candidate.dashboard',
+        })->with('status', 'Adresse e-mail vérifiée.');
     })->middleware(['signed', 'throttle:6,1'])->name('verification.verify');
 
     Route::post('/verification-email/notification', function (Request $request) {
