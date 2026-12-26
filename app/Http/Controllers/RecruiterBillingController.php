@@ -35,9 +35,10 @@ class RecruiterBillingController extends Controller
         $plans = config('talentmatch.billing.plans');
         $currentPlan = $billing->effectivePlan($company);
         $limits = $billing->limitsFor($company);
+        $hasActiveSubscription = $subscription?->grantsPaidAccess() ?? false;
 
         return view('recruiter.billing.index', compact(
-            'company', 'subscription', 'plans', 'currentPlan', 'limits', 'membership'
+            'company', 'subscription', 'plans', 'currentPlan', 'limits', 'membership', 'hasActiveSubscription'
         ) + ['stripeConfigured' => $billing->stripeConfigured()]);
     }
 
