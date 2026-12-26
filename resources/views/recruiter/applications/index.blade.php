@@ -11,6 +11,9 @@
                 <div><h2>{{ $application->candidateProfile?->public_id ?? 'Candidat' }}</h2><p class="muted">{{ $application->jobOffer?->title }} · {{ $application->candidateProfile?->native_language ? strtoupper($application->candidateProfile->native_language) : '' }}</p></div>
                 <strong>{{ ['submitted'=>'Nouvelle','under_review'=>'En examen','shortlisted'=>'Présélectionnée','rejected'=>'Refusée','hired'=>'Recrutée','withdrawn'=>'Retirée'][$application->status] ?? $application->status }}</strong>
             </div>
+            @if($application->candidateProfile?->documents?->isNotEmpty())
+                <p style="margin-top:10px"><a class="btn btn-secondary" href="{{ route('recruiter.applications.cv', $application->id) }}">Télécharger le CV anonymisé validé</a></p>
+            @endif
             <form method="post" action="{{ route('recruiter.applications.status',$application->id) }}" style="display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-top:12px">@csrf @method('PATCH')
                 <div class="field"><label>Faire évoluer le statut</label><select name="status" required><option value="under_review">En cours d’examen</option><option value="shortlisted">Présélectionner</option><option value="rejected">Ne pas retenir</option><option value="hired">Recruté</option></select></div>
                 <div class="field" style="flex:1;min-width:220px"><label>Note interne facultative</label><input name="note" maxlength="1000" placeholder="Commentaire interne"></div>
