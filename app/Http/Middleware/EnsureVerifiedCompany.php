@@ -14,6 +14,10 @@ class EnsureVerifiedCompany
 
         abort_unless($user && $user->account_type === 'recruiter', 403);
 
+        if (!$user->hasVerifiedEmail()) {
+            return redirect()->route('verification.notice');
+        }
+
         $verifiedCompanyCount = $user->companyMemberships()
             ->where('status', 'active')
             ->whereHas('company', fn ($query) => $query->where('status', 'verified'))
