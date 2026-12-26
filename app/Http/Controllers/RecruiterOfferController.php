@@ -14,14 +14,15 @@ class RecruiterOfferController extends Controller
 {
     private function companyFor(Request $request)
     {
-        $membership = $request->user()->companyMemberships()
+        abort_unless($request->user()->account_type === 'recruiter', 403);
+        $memberships = $request->user()->companyMemberships()
             ->with('company')
             ->where('status', 'active')
             ->whereHas('company', fn ($query) => $query->where('status', 'verified'))
-            ->first();
+            ->get();
 
-        abort_unless($membership && $membership->company, 403, 'Votre entreprise doit être vérifiée et votre accès activé.');
-        return $membership->company;
+        abort_unless($memberships->count() === 1, 403, 'Un seul rattachement à une entreprise vérifiée est requis pour accéder à cet espace.');
+        return $memberships->first()->company;
     }
 
     private function requirementInput(Request $request): array
