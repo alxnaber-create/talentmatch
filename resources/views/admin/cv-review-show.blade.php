@@ -57,6 +57,24 @@
         <textarea id="reason" name="reason" rows="4" minlength="10" maxlength="1000" required placeholder="Décrire les contrôles réalisés et le motif de la décision"></textarea>
         <button class="btn btn-primary" type="submit" style="margin-top:12px">Enregistrer la décision</button>
     </form>
+
+    @if($item->processing_status === 'approved' && $applications->isNotEmpty())
+        <h2 style="margin-top:24px">Publication ciblée auprès d'un recruteur</h2>
+        <p class="muted">La publication est limitée à une candidature et à l'entreprise qui a publié l'offre. L'approbation seule ne donne aucun accès recruteur.</p>
+        <form method="POST" action="{{ route('admin.cv-reviews.publish', $item->id) }}">
+            @csrf
+            <label for="application_id">Candidature destinataire</label>
+            <select id="application_id" name="application_id" required>
+                <option value="">Choisir une candidature</option>
+                @foreach($applications as $application)
+                    <option value="{{ $application->id }}">{{ $application->jobOffer?->title }} · entreprise #{{ $application->jobOffer?->company_id }} · candidature #{{ $application->id }}</option>
+                @endforeach
+            </select>
+            <label for="publication_reason" style="display:block;margin-top:12px">Motif de publication</label>
+            <textarea id="publication_reason" name="reason" rows="3" minlength="10" maxlength="500" required placeholder="Justifier la publication de ce CV pour cette candidature"></textarea>
+            <button class="btn btn-primary" type="submit" style="margin-top:12px">Publier pour cette seule candidature</button>
+        </form>
+    @endif
     <p style="margin-top:18px"><a href="{{ route('admin.cv-reviews.index') }}">← Retour à la liste</a></p>
 </div>
 @endsection
