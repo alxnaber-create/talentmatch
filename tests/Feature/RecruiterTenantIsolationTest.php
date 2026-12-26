@@ -226,4 +226,30 @@ class RecruiterTenantIsolationTest extends TestCase
         ]);
     }
 
+    public function test_recruiter_can_search_and_filter_its_own_applications(): void
+    {
+        $owner = User::create(['name' => 'Owner Search', 'email' => 'search-owner@example.test', 'password' => 'password', 'account_type' => 'admin']);
+        $company = $this->company($owner, 'Search Company');
+        $recruiter = $this->recruiterFor($company);
+        $offer = $this->offer($company, $owner);
+
+        $candidateUser = User::create(['name' => 'Candidate Search', 'email' => 'candidate-search@example.test', 'password' => 'password', 'account_type' => 'candidate']);
+        $candidate = CandidateProfile::create([
+            'user_id' => $candidateUser->id, 'public_id' => 'FR987654',
+            'native_language' => 'fr', 'visibility' => 'private',
+        ]);
+        Application::create([
+            'job_offer_id' => $offer->id, 'candidate_profile_id' => $candidate->id,
+            'status' => 'shortlisted', 'submitted_at' => now(),
+        ]);
+
+        $response = $this->actingAs($recruiter)->get(route('recruiter.applications.index', [
+            'q' => 'FR987', 'status' => 'shortlisted',
+        ]));
+
+        $response->assertOk()->assertSee('FR987654')->assertSee('1 candidature(s)');
+        $this->actingAs($recruiter)->get(route('recruiter.applications.index', ['q' => 'FR000000']))
+            ->assertOk()->assertDontSee('FR987654');
+    }
+
 }
