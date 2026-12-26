@@ -19,6 +19,32 @@
         @endforeach
         <button class="btn" type="submit">Enregistrer les audios</button>
     </form>
+    <hr>
+    <h2>Quiz de compréhension chronométré</h2>
+    <p class="muted">Durée : {{ config('language_quiz.duration_minutes', 15) }} minutes. Le quiz comporte des questions en anglais et dans votre langue maternelle.</p>
+    @if($assessment->quiz_completed_at)
+        <p>Résultat global : <strong>{{ $assessment->quiz_score }}%</strong></p>
+        <p>Anglais : {{ $assessment->english_level ?? 'Non évalué' }} · Langue maternelle : {{ $assessment->native_level ?? 'Non évalué' }}</p>
+        <p class="muted">Estimation indicative sur un petit questionnaire de compréhension. Ce résultat n’est pas une certification CECRL et ne doit pas être utilisé seul pour décider d’un recrutement.</p>
+    @elseif($assessment->quiz_started_at && $quizQuestions)
+        <form method="POST" action="{{ route('candidate.assessments.quiz.submit') }}">
+            @csrf
+            @foreach($quizQuestions as $question)
+                <fieldset style="border-top:1px solid #e4e8f0;padding:14px 0">
+                    <legend><strong>{{ $question['text'] }}</strong></legend>
+                    @foreach($question['options'] as $key=>$option)
+                        <label style="display:block;margin:8px 0"><input type="radio" name="answers[{{ $question['id'] }}]" value="{{ $key }}"> {{ $option }}</label>
+                    @endforeach
+                </fieldset>
+            @endforeach
+            <button class="btn" type="submit">Terminer le quiz</button>
+        </form>
+    @else
+        <form method="POST" action="{{ route('candidate.assessments.quiz.start') }}">
+            @csrf
+            <button class="btn secondary" type="submit">Commencer le quiz</button>
+        </form>
+    @endif
     <p class="muted">Formats acceptés : MP3, WAV, M4A, WebM ou OGG. 20 Mo maximum par fichier. Les niveaux linguistiques ne sont pas encore évalués et ne constituent pas une certification officielle.</p>
 </div>
 @endsection
