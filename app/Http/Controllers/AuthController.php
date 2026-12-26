@@ -157,9 +157,11 @@ class AuthController extends Controller
         RateLimiter::clear($key);
         $request->session()->regenerate();
 
-        return Auth::user()->account_type === 'recruiter'
-            ? redirect()->route('recruiter.dashboard')
-            : redirect()->route('candidate.dashboard');
+        return match (Auth::user()->account_type) {
+            'admin' => redirect()->route('admin.dashboard'),
+            'recruiter' => redirect()->route('recruiter.dashboard'),
+            default => redirect()->route('candidate.dashboard'),
+        };
     }
 
     public function logout(Request $request): RedirectResponse
