@@ -14,6 +14,10 @@
             <a class="btn" href="{{ route('recruiter.offers.create') }}">+ Créer une offre</a>
             <a class="btn secondary" href="{{ route('recruiter.offers.index') }}">Gérer mes offres</a>
             <a class="btn secondary" href="{{ route('recruiter.applications.index') }}">Candidatures reçues</a>
+            @php($teamMembership = auth()->user()->companyMemberships()->where('company_id', $company->id)->where('status', 'active')->first())
+            @if($teamMembership && in_array($teamMembership->role, ['owner', 'admin'], true))
+                <a class="btn secondary" href="{{ route('recruiter.team.index') }}">Gérer l’équipe</a>
+            @endif
         </div>
         <p class="hint" style="margin-top:18px">Les nouvelles offres sont enregistrées en brouillon. Leur publication sera soumise aux règles de modération TalentMatch.</p>
     @else
