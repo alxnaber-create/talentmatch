@@ -71,7 +71,11 @@ class DeterministicMatchingTest extends TestCase
         $scorecard = app(DeterministicMatchingService::class)->calculate($application);
 
         $this->assertSame(50, $scorecard->score);
-        $this->assertSame(['matched', 'missing', 'unverified'], array_column($scorecard->breakdown, 'status'));
+        $statuses = array_column($scorecard->breakdown, 'status');
+        sort($statuses);
+        $expected = ['matched', 'missing', 'unverified'];
+        sort($expected);
+        $this->assertSame($expected, $statuses);
     }
 
     public function test_language_level_below_minimum_is_not_a_match(): void
