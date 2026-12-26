@@ -22,7 +22,7 @@ use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
-    public function showCandidateRegistration(): View { return view('auth.register-candidate'); }
+    public function showCandidateRegistration(): View { return view('auth.register-candidate', ['cvSharingPolicyText' => PrivacyConsent::CV_SHARING_POLICY_TEXT, 'cvSharingPolicyVersion' => PrivacyConsent::CV_SHARING_POLICY_VERSION]); }
     public function showRecruiterRegistration(): View { return view('auth.register-recruiter'); }
     public function showLogin(): View { return view('auth.login'); }
 
@@ -39,7 +39,8 @@ class AuthController extends Controller
         ]);
 
         $prefix = ['fr' => 'FR', 'de' => 'GE', 'es' => 'ES'][$data['native_language']];
-        $profile = DB::transaction(function () use ($data, $prefix) {
+        $ipAddress = $request->ip();
+        $profile = DB::transaction(function () use ($data, $prefix, $ipAddress) {
             do {
                 $publicId = $prefix . random_int(100000, 999999);
             } while (CandidateProfile::where('public_id', $publicId)->exists());
@@ -71,7 +72,10 @@ class AuthController extends Controller
                 PrivacyConsent::create([
                     'candidate_profile_id' => $profile->id,
                     'purpose' => 'original_cv_sharing_after_recruiter_interest',
-                    'policy_version' => '1.0',
+                    'policy_version' => PrivacyConsent::CV_SHARING_POLICY_VERSION,
+                    'policy_text' => PrivacyConsent::CV_SHARING_POLICY_TEXT,
+                    'policy_hash' => PrivacyConsent::currentPolicyHash(),
+                    'capture_ip_hash' => $ipAddress ? hash_hmac('sha256', $ipAddress, (string) config('app.key')) : null,
                     'granted' => true,
                     'granted_at' => now(),
                     'capture_method' => 'web',
@@ -179,8 +183,9 @@ class AuthController extends Controller
         $profile = Auth::user()->candidateProfile;
         $notifications = CandidateNotification::query()->where('candidate_profile_id', $profile->id)->latest()->limit(5)->get();
         $unreadNotificationCount = CandidateNotification::query()->where('candidate_profile_id', $profile->id)->whereNull('read_at')->count();
+        $hasCurrentCvSharingConsent = PrivacyConsent::hasCurrentGrant($profile->id);
 
-        return view('dashboards.candidate', compact('profile', 'notifications', 'unreadNotificationCount'));
+        return view('dashboards.candidate', compact('profile', 'notifications', 'unreadNotificationCount', 'hasCurrentCvSharingConsent'));
     }
 
     public function recruiterDashboard(): View|RedirectResponse
