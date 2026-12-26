@@ -12,4 +12,5 @@ return [
         'trim',
         explode(',', (string) env('TALENTMATCH_ADMIN_EMAILS', ''))
     ))),
+    'private_cv_disk' => env('TALENTMATCH_PRIVATE_CV_DISK', 'local'),
 ];
