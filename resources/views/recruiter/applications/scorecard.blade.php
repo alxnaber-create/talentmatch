@@ -32,7 +32,38 @@
                 <p>{{ str_replace('_', ' ', ucfirst($slot)) }} : <a href="{{ route('recruiter.assessments.audio', [$item->id, $slot]) }}">Écouter l’enregistrement</a></p>
             @endif
         @endforeach
-        <p class="muted">Les niveaux sont des estimations indicatives, non des certifications.</p>
+        <p class="muted">Les niveaux automatiques sont des estimations indicatives, non des certifications. Écoutez les extraits avant de renseigner votre appréciation humaine.</p>
+
+        <h3>Grille de revue orale humaine</h3>
+        @if($languageReview)
+            <p class="muted">Dernière revue : {{ $languageReview->reviewed_at->format('d/m/Y H:i') }} · Note moyenne : {{ number_format(collect([$languageReview->fluency_score, $languageReview->pronunciation_score, $languageReview->vocabulary_score, $languageReview->grammar_score, $languageReview->comprehension_score])->avg(), 1) }}/5</p>
+        @else
+            <p class="muted">Aucune appréciation humaine enregistrée pour cette candidature.</p>
+        @endif
+        <form method="POST" action="{{ route('recruiter.assessments.review', $item->id) }}">
+            @csrf
+            @foreach(['fluency_score'=>'Fluidité','pronunciation_score'=>'Prononciation et intelligibilité','vocabulary_score'=>'Richesse et précision du vocabulaire','grammar_score'=>'Correction grammaticale','comprehension_score'=>'Compréhension et pertinence des réponses'] as $field=>$label)
+                <label style="display:block;margin:12px 0"><strong>{{ $label }}</strong>
+                    <select name="{{ $field }}" required>
+                        <option value="">Choisir une note sur 5</option>
+                        @for($score=1;$score<=5;$score++)
+                            <option value="{{ $score }}" @selected((string)old($field, $languageReview?->{$field}) === (string)$score)>{{ $score }} / 5</option>
+                        @endfor
+                    </select>
+                </label>
+            @endforeach
+            <label style="display:block;margin:12px 0"><strong>Niveau d’anglais observé</strong>
+                <select name="english_level"><option value="">Non estimé</option>@foreach(['A1','A2','B1','B2','C1','C2'] as $level)<option value="{{ $level }}" @selected(old('english_level', $languageReview?->english_level)===$level)>{{ $level }}</option>@endforeach</select>
+            </label>
+            <label style="display:block;margin:12px 0"><strong>Niveau langue maternelle observé</strong>
+                <select name="native_level"><option value="">Non estimé</option>@foreach(['A1','A2','B1','B2','C1','C2'] as $level)<option value="{{ $level }}" @selected(old('native_level', $languageReview?->native_level)===$level)>{{ $level }}</option>@endforeach</select>
+            </label>
+            <label style="display:block;margin:12px 0"><strong>Observations factuelles</strong>
+                <textarea name="evidence_notes" rows="4" maxlength="3000">{{ old('evidence_notes', $languageReview?->evidence_notes) }}</textarea>
+            </label>
+            <button class="btn" type="submit">Enregistrer la revue humaine</button>
+        </form>
+
     @else
         <h2>Évaluation linguistique</h2><p class="muted">Aucune évaluation soumise pour ce candidat.</p>
     @endif
