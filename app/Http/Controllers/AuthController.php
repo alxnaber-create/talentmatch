@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\CandidateIdentity;
+use App\Models\CandidateNotification;
 use App\Models\CandidateProfile;
 use App\Models\Company;
 use App\Models\CompanyMember;
@@ -175,7 +176,11 @@ class AuthController extends Controller
     public function candidateDashboard(): View|RedirectResponse
     {
         abort_unless(Auth::user()->account_type === 'candidate', 403);
-        return view('dashboards.candidate', ['profile' => Auth::user()->candidateProfile]);
+        $profile = Auth::user()->candidateProfile;
+        $notifications = CandidateNotification::query()->where('candidate_profile_id', $profile->id)->latest()->limit(5)->get();
+        $unreadNotificationCount = CandidateNotification::query()->where('candidate_profile_id', $profile->id)->whereNull('read_at')->count();
+
+        return view('dashboards.candidate', compact('profile', 'notifications', 'unreadNotificationCount'));
     }
 
     public function recruiterDashboard(): View|RedirectResponse
