@@ -131,4 +131,96 @@ class RecruiterTenantIsolationTest extends TestCase
 
         $response->assertForbidden();
     }
+
+    private function candidateWithCv(string $suffix = 'cv'): array
+    {
+        Storage::fake('local');
+        $user = User::create([
+            'name' => 'Candidate ' . $suffix,
+            'email' => $suffix . '@example.test',
+            'password' => 'password',
+            'account_type' => 'candidate',
+            'email_verified_at' => now(),
+        ]);
+        $profile = CandidateProfile::create([
+            'user_id' => $user->id,
+            'public_id' => 'FR' . str_pad((string) $user->id, 6, '0', STR_PAD_LEFT),
+            'native_language' => 'fr',
+            'visibility' => 'private',
+        ]);
+        $path = 'candidate-cvs/' . $profile->id . '/original.docx';
+        Storage::disk('local')->put($path, 'private original CV');
+        $document = \App\Models\CandidateDocument::create([
+            'candidate_profile_id' => $profile->id,
+            'document_type' => 'cv',
+            'original_disk' => 'local',
+            'original_path' => $path,
+            'original_filename' => 'original.docx',
+            'mime_type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            'size_bytes' => strlen('private original CV'),
+            'sha256' => hash('sha256', 'private original CV'),
+            'processing_status' => 'review_required',
+        ]);
+
+        return [$user, $profile, $document, $path];
+    }
+
+    public function test_candidate_can_download_only_their_own_private_original_cv(): void
+    {
+        [$owner, , $document] = $this->candidateWithCv('cv-owner');
+        [$other] = $this->candidateWithCv('cv-other');
+
+        $this->actingAs($owner)
+            ->get(route('candidate.documents.download', $document->id))
+            ->assertOk()
+            ->assertDownload('original.docx');
+
+        $this->actingAs($other)
+            ->get(route('candidate.documents.download', $document->id))
+            ->assertNotFound();
+    }
+
+    public function test_candidate_can_delete_only_their_own_cv_and_file_is_removed(): void
+    {
+        [$owner, , $document, $path] = $this->candidateWithCv('cv-delete-owner');
+        [$other] = $this->candidateWithCv('cv-delete-other');
+
+        $this->actingAs($other)
+            ->delete(route('candidate.documents.destroy', $document->id))
+            ->assertNotFound();
+
+        $this->assertDatabaseHas('candidate_documents', ['id' => $document->id]);
+        Storage::disk('local')->assertExists($path);
+
+        $this->actingAs($owner)
+            ->delete(route('candidate.documents.destroy', $document->id))
+            ->assertRedirect(route('candidate.documents.index'));
+
+        $this->assertDatabaseMissing('candidate_documents', ['id' => $document->id]);
+        Storage::disk('local')->assertMissing($path);
+    }
+
+    public function test_recruiter_cannot_use_candidate_original_cv_endpoint(): void
+    {
+        [$candidate, , $document] = $this->candidateWithCv('cv-private-endpoint');
+        $owner = User::create([
+            'name' => 'Company owner',
+            'email' => 'cv-company-owner@example.test',
+            'password' => 'password',
+            'account_type' => 'admin',
+        ]);
+        $company = $this->company($owner, 'CV Private Company');
+        $recruiter = $this->recruiterFor($company);
+
+        $this->actingAs($recruiter)
+            ->get(route('candidate.documents.download', $document->id))
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('candidate_documents', [
+            'id' => $document->id,
+            'candidate_profile_id' => $candidate->candidateProfile->id,
+            'processing_status' => 'review_required',
+        ]);
+    }
+
 }
