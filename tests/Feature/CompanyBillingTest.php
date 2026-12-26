@@ -95,6 +95,8 @@ class CompanyBillingTest extends TestCase
             return $request->url() === 'https://api.stripe.com/v1/checkout/sessions'
                 && $request['line_items[0][price]'] === 'price_growth_monthly'
                 && (string) $request['subscription_data[trial_period_days]'] === '14'
+                && $request['payment_method_collection'] === 'if_required'
+                && $request['subscription_data[trial_settings][end_behavior][missing_payment_method]'] === 'cancel'
                 && $request['subscription_data[metadata][plan]'] === 'growth'
                 && $request['subscription_data[metadata][company_id]'] !== null;
         });
