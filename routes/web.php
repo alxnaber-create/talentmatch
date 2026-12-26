@@ -54,8 +54,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/candidat/tableau-de-bord', [AuthController::class, 'candidateDashboard'])
         ->name('candidate.dashboard');
 
-    Route::get('/candidat/offres', [\\App\\Http\\Controllers\\CandidateOfferController::class, 'index'])->name('candidate.offers.index');
-    Route::get('/candidat/offres/{offer}', [\\App\\Http\\Controllers\\CandidateOfferController::class, 'show'])->whereNumber('offer')->name('candidate.offers.show');
+    Route::get('/candidat/offres', [CandidateOfferController::class, 'index'])->name('candidate.offers.index');
+    Route::get('/candidat/offres/{offer}', [CandidateOfferController::class, 'show'])->whereNumber('offer')->name('candidate.offers.show');
 
     Route::get('/recruteur/tableau-de-bord', [AuthController::class, 'recruiterDashboard'])
         ->name('recruiter.dashboard');
