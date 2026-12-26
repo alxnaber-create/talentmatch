@@ -59,7 +59,7 @@ Route::middleware(['auth', 'account.active'])->group(function () {
 
     Route::post('/deconnexion', [AuthController::class, 'logout'])->name('logout');
 
-    Route::get('/candidat/tableau-de-bord', [AuthController::class, 'candidateDashboard'])
+    Route::get('/candidat/tableau-de-bord', [AuthController::class, 'candidateDashboard'])->middleware('verified')
         ->name('candidate.dashboard');
     Route::get('/candidat/profil', [CandidateProfileController::class, 'edit'])->name('candidate.profile.edit');
     Route::put('/candidat/profil', [CandidateProfileController::class, 'update'])->name('candidate.profile.update');
@@ -73,11 +73,11 @@ Route::middleware(['auth', 'account.active'])->group(function () {
     Route::get('/candidat/cv/{document}', [CandidateDocumentController::class, 'download'])->whereNumber('document')->middleware('verified')->name('candidate.documents.download');
     Route::delete('/candidat/cv/{document}', [CandidateDocumentController::class, 'destroy'])->whereNumber('document')->middleware('verified')->name('candidate.documents.destroy');
 
-    Route::get('/candidat/offres', [CandidateOfferController::class, 'index'])->name('candidate.offers.index');
-    Route::get('/candidat/offres/{offer}', [CandidateOfferController::class, 'show'])->whereNumber('offer')->name('candidate.offers.show');
-    Route::post('/candidat/offres/{offer}/postuler', [CandidateApplicationController::class, 'store'])->whereNumber('offer')->middleware('throttle:10,1')->name('candidate.applications.store');
-    Route::get('/candidat/candidatures', [CandidateApplicationController::class, 'index'])->name('candidate.applications.index');
-    Route::post('/candidat/candidatures/{application}/retirer', [CandidateApplicationController::class, 'withdraw'])->whereNumber('application')->middleware('throttle:10,1')->name('candidate.applications.withdraw');
+    Route::get('/candidat/offres', [CandidateOfferController::class, 'index'])->middleware('verified')->name('candidate.offers.index');
+    Route::get('/candidat/offres/{offer}', [CandidateOfferController::class, 'show'])->whereNumber('offer')->middleware('verified')->name('candidate.offers.show');
+    Route::post('/candidat/offres/{offer}/postuler', [CandidateApplicationController::class, 'store'])->whereNumber('offer')->middleware(['verified', 'throttle:10,1'])->name('candidate.applications.store');
+    Route::get('/candidat/candidatures', [CandidateApplicationController::class, 'index'])->middleware('verified')->name('candidate.applications.index');
+    Route::post('/candidat/candidatures/{application}/retirer', [CandidateApplicationController::class, 'withdraw'])->whereNumber('application')->middleware(['verified', 'throttle:10,1'])->name('candidate.applications.withdraw');
 
     Route::get('/recruteur/invitation/{token}', [RecruiterTeamController::class, 'showInvitation'])->middleware('verified')->name('recruiter.team.invitation');
     Route::post('/recruteur/invitation/{token}', [RecruiterTeamController::class, 'accept'])->middleware(['verified', 'throttle:5,1'])->name('recruiter.team.accept');
@@ -88,7 +88,7 @@ Route::middleware(['auth', 'account.active'])->group(function () {
     Route::patch('/recruteur/equipe/membres/{member}/role', [RecruiterTeamController::class, 'updateRole'])->whereNumber('member')->middleware('company.verified')->name('recruiter.team.role');
     Route::delete('/recruteur/equipe/membres/{member}', [RecruiterTeamController::class, 'remove'])->whereNumber('member')->middleware('company.verified')->name('recruiter.team.remove');
 
-    Route::get('/recruteur/tableau-de-bord', [AuthController::class, 'recruiterDashboard'])
+    Route::get('/recruteur/tableau-de-bord', [AuthController::class, 'recruiterDashboard'])->middleware('verified')
         ->name('recruiter.dashboard');
     Route::get('/recruteur/candidatures/{application}/evaluation-audio/{slot}', [RecruiterApplicationController::class, 'assessmentAudio'])->whereNumber('application')->middleware('company.verified')->name('recruiter.assessments.audio');
     Route::post('/recruteur/candidatures/{application}/evaluation-linguistique', [RecruiterApplicationController::class, 'saveLanguageReview'])->whereNumber('application')->middleware(['company.verified', 'throttle:10,1'])->name('recruiter.assessments.review');
@@ -110,7 +110,7 @@ Route::middleware(['auth', 'account.active'])->group(function () {
         Route::post('/{offer}/annuler-validation', [RecruiterOfferController::class, 'cancelReview'])->whereNumber('offer')->middleware('throttle:10,1')->name('cancel-review');
     });
 
-    Route::prefix('admin')->name('admin.')->middleware(['tm.admin'])->group(function () {
+    Route::prefix('admin')->name('admin.')->middleware(['verified', 'tm.admin'])->group(function () {
         Route::get('/', [AdminDashboardController::class, 'index'])->name('dashboard');
         Route::get('/utilisateurs', [AdminUserController::class, 'index'])->name('users.index');
         Route::patch('/utilisateurs/{user}/statut', [AdminUserController::class, 'updateStatus'])->name('users.status');

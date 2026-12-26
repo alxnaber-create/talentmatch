@@ -28,10 +28,10 @@ class CandidateCvSharingWorkflowTest extends TestCase
 
         $owner = User::create(['name' => 'Owner', 'email' => 'owner-cv@example.test', 'password' => 'password', 'account_type' => 'admin']);
         $company = Company::create(['name' => 'Verified Co', 'slug' => 'verified-co', 'status' => 'verified', 'created_by' => $owner->id]);
-        $recruiter = User::create(['name' => 'Recruiter', 'email' => 'recruiter-cv@example.test', 'password' => 'password', 'account_type' => 'recruiter']);
+        $recruiter = User::create(['name' => 'Recruiter', 'email' => 'recruiter-cv@example.test', 'password' => 'password', 'account_type' => 'recruiter', 'email_verified_at' => now()]);
         CompanyMember::create(['company_id' => $company->id, 'user_id' => $recruiter->id, 'role' => 'recruiter', 'status' => 'active']);
 
-        $candidateUser = User::create(['name' => 'Candidate', 'email' => 'candidate-cv@example.test', 'password' => 'password', 'account_type' => 'candidate']);
+        $candidateUser = User::create(['name' => 'Candidate', 'email' => 'candidate-cv@example.test', 'password' => 'password', 'account_type' => 'candidate', 'email_verified_at' => now()]);
         $profile = CandidateProfile::create(['user_id' => $candidateUser->id, 'public_id' => 'FR123456', 'native_language' => 'fr', 'visibility' => 'private']);
         $offer = JobOffer::create([
             'company_id' => $company->id, 'created_by' => $owner->id, 'title' => 'Support', 'slug' => 'support-cv',
@@ -225,7 +225,7 @@ class CandidateCvSharingWorkflowTest extends TestCase
             ->assertOk()
             ->assertHeader('Cache-Control', 'max-age=0, no-store, private');
 
-        $outsider = User::create(['name' => 'Outsider', 'email' => 'audio-outsider@example.test', 'password' => 'password', 'account_type' => 'recruiter']);
+        $outsider = User::create(['name' => 'Outsider', 'email' => 'audio-outsider@example.test', 'password' => 'password', 'account_type' => 'recruiter', 'email_verified_at' => now()]);
         $this->actingAs($outsider)
             ->get(route('recruiter.assessments.audio', [$application->id, 'english_intro']))
             ->assertForbidden();
@@ -254,7 +254,7 @@ class CandidateCvSharingWorkflowTest extends TestCase
             'english_level' => 'B2',
         ]);
 
-        $outsider = User::create(['name' => 'Outsider', 'email' => 'review-outsider@example.test', 'password' => 'password', 'account_type' => 'recruiter']);
+        $outsider = User::create(['name' => 'Outsider', 'email' => 'review-outsider@example.test', 'password' => 'password', 'account_type' => 'recruiter', 'email_verified_at' => now()]);
         $this->actingAs($outsider)
             ->post(route('recruiter.assessments.review', $application->id), $payload)
             ->assertForbidden();
