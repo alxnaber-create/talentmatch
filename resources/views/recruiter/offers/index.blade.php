@@ -19,7 +19,8 @@
             @if($offer->status === 'rejected')<p style="color:#b42318">Votre offre a été refusée. Vous pouvez la modifier puis la soumettre à nouveau.</p>@endif
             @if(in_array($offer->status,['draft','rejected'],true))
                 <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
-                    <a class="btn secondary" href="{{ route('recruiter.offers.edit',$offer->id) }}">Modifier / Prévisualiser</a>
+                    <a class="btn secondary" href="{{ route('recruiter.offers.preview',$offer->id) }}">Prévisualiser</a>
+                    <a class="btn secondary" href="{{ route('recruiter.offers.edit',$offer->id) }}">Modifier</a>
                     <form method="post" action="{{ route('recruiter.offers.submit',$offer->id) }}" onsubmit="return confirm('Soumettre cette offre à TalentMatch pour validation ?')">@csrf<button class="btn" type="submit">Soumettre pour validation</button></form>
                 </div>
             @elseif($offer->status === 'pending_review')
