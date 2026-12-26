@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureActiveAccount;
 use App\Http\Middleware\EnsureTalentMatchAdmin;
 use App\Http\Middleware\EnsureVerifiedCompany;
 use Illuminate\Foundation\Application;
@@ -15,6 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
             'tm.admin' => EnsureTalentMatchAdmin::class,
+            'account.active' => EnsureActiveAccount::class,
             'company.verified' => EnsureVerifiedCompany::class,
         ]);
     })

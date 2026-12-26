@@ -31,7 +31,7 @@ Route::middleware('guest')->group(function () {
     Route::post('/connexion', [AuthController::class, 'login'])->middleware('throttle:10,1')->name('login.store');
 });
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'account.active'])->group(function () {
     Route::get('/verification-email', fn () => auth()->user()->hasVerifiedEmail()
         ? redirect()->route(match (auth()->user()->account_type) {
             'admin' => 'admin.dashboard',
