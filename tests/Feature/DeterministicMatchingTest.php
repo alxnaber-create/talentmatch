@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Application;
 use App\Models\CandidateProfile;
 use App\Models\Company;
+use App\Models\CompanyMember;
 use App\Models\JobOffer;
 use App\Models\JobRequirement;
 use App\Models\User;
@@ -88,4 +89,31 @@ class DeterministicMatchingTest extends TestCase
         $this->assertSame(0, $scorecard->score);
         $this->assertSame('missing', $scorecard->breakdown[0]['status']);
     }
+
+    public function test_recruiter_can_save_structured_weighted_requirements_with_a_new_offer(): void
+    {
+        $owner = User::create(['name' => 'Owner', 'email' => 'offer-owner@example.test', 'password' => 'password', 'account_type' => 'admin']);
+        $company = Company::create(['name' => 'Offer Co', 'slug' => 'offer-co', 'status' => 'verified', 'created_by' => $owner->id]);
+        $recruiter = User::create(['name' => 'Recruiter', 'email' => 'offer-recruiter@example.test', 'password' => 'password', 'account_type' => 'recruiter', 'email_verified_at' => now()]);
+        CompanyMember::create(['company_id' => $company->id, 'user_id' => $recruiter->id, 'role' => 'recruiter', 'status' => 'active']);
+
+        $response = $this->actingAs($recruiter)->post(route('recruiter.offers.store'), [
+            'title' => 'French customer support',
+            'description' => 'Handle customer requests and provide professional support.',
+            'contract_type' => 'permanent',
+            'workplace_type' => 'hybrid',
+            'country_code' => 'BG',
+            'requirements' => [
+                ['category' => 'skill', 'name' => 'Salesforce', 'importance' => 'required', 'weight' => 5],
+                ['category' => 'language', 'name' => 'fr', 'importance' => 'required', 'weight' => 4, 'minimum_level' => 'C1'],
+                ['category' => 'experience', 'name' => '2', 'importance' => 'preferred', 'weight' => 2],
+            ],
+        ]);
+
+        $response->assertRedirect(route('recruiter.offers.index'));
+        $offer = JobOffer::where('company_id', $company->id)->firstOrFail();
+        $this->assertDatabaseCount('job_requirements', 3);
+        $this->assertDatabaseHas('job_requirements', ['job_offer_id' => $offer->id, 'category' => 'language', 'name' => 'fr', 'minimum_level' => 'C1', 'weight' => 4]);
+    }
+
 }
