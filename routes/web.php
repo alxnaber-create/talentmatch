@@ -14,6 +14,7 @@ use App\Http\Controllers\CandidateProfileController;
 use App\Http\Controllers\CandidatePrivacyController;
 use App\Http\Controllers\RecruiterApplicationController;
 use App\Http\Controllers\RecruiterOfferController;
+use App\Http\Controllers\RecruiterTeamController;
 use Illuminate\Foundation\Auth\EmailVerificationRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
