@@ -94,6 +94,10 @@ Route::middleware('auth')->group(function () {
         Route::get('/offres', [AdminOfferController::class, 'index'])->name('offers.index');
         Route::get('/offres/{offer}', [AdminOfferController::class, 'show'])->whereNumber('offer')->name('offers.show');
         Route::patch('/offres/{offer}/statut', [AdminOfferController::class, 'updateStatus'])->name('offers.status');
+        Route::get('/cv-a-controler', [AdminCvReviewController::class, 'index'])->name('cv-reviews.index');
+        Route::get('/cv-a-controler/{document}', [AdminCvReviewController::class, 'show'])->whereNumber('document')->name('cv-reviews.show');
+        Route::get('/cv-a-controler/{document}/brouillon', [AdminCvReviewController::class, 'downloadDraft'])->whereNumber('document')->name('cv-reviews.draft');
+        Route::post('/cv-a-controler/{document}/decision', [AdminCvReviewController::class, 'decide'])->whereNumber('document')->middleware('throttle:10,1')->name('cv-reviews.decide');
         Route::get('/journal-audit', fn () => view('admin.audit', ['logs' => DB::table('audit_logs')->latest('created_at')->paginate(50)]))->name('audit.index');
     });
 });
