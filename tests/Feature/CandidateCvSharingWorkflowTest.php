@@ -41,7 +41,7 @@ class CandidateCvSharingWorkflowTest extends TestCase
         ]);
         $path = 'candidate-cvs/' . $profile->id . '/cv.docx';
         Storage::disk('local')->put($path, 'private cv bytes');
-        CandidateDocument::create([
+        $document = CandidateDocument::create([
             'candidate_profile_id' => $profile->id, 'document_type' => 'cv', 'original_disk' => 'local',
             'original_path' => $path, 'original_filename' => 'cv.docx',
             'mime_type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -59,7 +59,7 @@ class CandidateCvSharingWorkflowTest extends TestCase
             ]);
         }
 
-        return [$company, $recruiter, $profile, $application];
+        return [$company, $recruiter, $profile, $application, $document];
     }
 
     public function test_interest_without_explicit_consent_never_creates_a_cv_grant(): void
@@ -150,5 +150,60 @@ class CandidateCvSharingWorkflowTest extends TestCase
         $this->actingAs($recruiter)
             ->get(route('recruiter.applications.cv-original', $application->id))
             ->assertForbidden();
+    }
+
+    public function test_anonymized_cv_is_downloadable_only_when_published_for_that_exact_application(): void
+    {
+        [$company, $recruiter, $profile, $application, $document] = $this->fixture(true);
+
+        $this->actingAs($recruiter)
+            ->get(route('recruiter.applications.cv', $application->id))
+            ->assertNotFound();
+
+        DB::table('candidate_cv_publications')->insert([
+            'application_id' => $application->id,
+            'candidate_document_id' => $document->id,
+            'company_id' => $company->id,
+            'published_by_user_id' => $recruiter->id,
+            'published_at' => now(),
+            'publication_reason' => 'Manual identity and document review completed.',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $document->processing_status = 'approved';
+        $document->anonymized_disk = 'local';
+        $document->anonymized_path = 'candidate-cvs/' . $profile->id . '/anonymized.docx';
+        $document->save();
+        Storage::disk('local')->put($document->anonymized_path, 'approved anonymized content');
+
+        $this->actingAs($recruiter)
+            ->get(route('recruiter.applications.cv', $application->id))
+            ->assertOk()
+            ->assertDownload('CV-anonymise-' . $profile->id . '.docx');
+    }
+
+    public function test_anonymized_cv_publication_does_not_grant_access_to_another_company_application(): void
+    {
+        [$company, $recruiter, $profile, $application, $document] = $this->fixture(true);
+        $otherOwner = User::create(['name' => 'Other Owner', 'email' => 'other-owner@example.test', 'password' => 'password', 'account_type' => 'admin']);
+        $otherCompany = Company::create(['name' => 'Other Co', 'slug' => 'other-co', 'status' => 'verified', 'created_by' => $otherOwner->id]);
+        $otherOffer = JobOffer::create(['company_id' => $otherCompany->id, 'created_by' => $otherOwner->id, 'title' => 'Other role', 'slug' => 'other-role', 'description' => 'Other role', 'status' => 'published']);
+        $otherApplication = Application::create(['job_offer_id' => $otherOffer->id, 'candidate_profile_id' => $profile->id, 'status' => 'submitted', 'submitted_at' => now()]);
+
+        DB::table('candidate_cv_publications')->insert([
+            'application_id' => $application->id,
+            'candidate_document_id' => $document->id,
+            'company_id' => $company->id,
+            'published_by_user_id' => $recruiter->id,
+            'published_at' => now(),
+            'publication_reason' => 'Manual review completed for this application.',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->actingAs($recruiter)
+            ->get(route('recruiter.applications.cv', $otherApplication->id))
+            ->assertNotFound();
     }
 }
