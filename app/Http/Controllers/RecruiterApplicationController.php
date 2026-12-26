@@ -39,6 +39,8 @@ class RecruiterApplicationController extends Controller
 
         $item = Application::query()
             ->whereKey($application)
+            ->whereNull('withdrawn_at')
+            ->where('status', '!=', 'withdrawn')
             ->whereHas('jobOffer', fn ($query) => $query->where('company_id', $company->id))
             ->firstOrFail();
 
