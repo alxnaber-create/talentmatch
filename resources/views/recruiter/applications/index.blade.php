@@ -15,6 +15,7 @@
                 <p style="margin-top:10px"><a class="btn btn-secondary" href="{{ route('recruiter.applications.cv', $application->id) }}">Télécharger le CV anonymisé validé</a></p>
             @endif
             @if(! $application->withdrawn_at && $application->status !== 'withdrawn')
+                <p style="margin-top:10px"><a class="btn btn-secondary" href="{{ route('recruiter.applications.scorecard', $application->id) }}">Voir la scorecard de matching</a></p>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
                     <form method="post" action="{{ route('recruiter.applications.interest', $application->id) }}">@csrf<button class="btn btn-secondary" type="submit">Ce profil m’intéresse</button></form>
                     <a class="btn btn-secondary" href="{{ route('recruiter.applications.cv-original', $application->id) }}">Télécharger le CV original (si autorisé)</a>
