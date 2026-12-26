@@ -30,6 +30,14 @@ class RecruiterOfferController extends Controller
         return view('recruiter.offers.index', compact('company', 'offers'));
     }
 
+    public function preview(Request $request, int $offer): View
+    {
+        $company = $this->companyFor($request);
+        $jobOffer = JobOffer::where('company_id', $company->id)->findOrFail($offer);
+        abort_unless(in_array($jobOffer->status, ['draft', 'rejected', 'pending_review'], true), 403);
+        return view('recruiter.offers.preview', ['company' => $company, 'offer' => $jobOffer]);
+    }
+
     public function edit(Request $request, int $offer): View
     {
         $company = $this->companyFor($request);
