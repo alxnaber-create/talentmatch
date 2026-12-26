@@ -60,6 +60,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/', [RecruiterOfferController::class, 'index'])->name('index');
         Route::get('/creer', [RecruiterOfferController::class, 'create'])->name('create');
         Route::post('/', [RecruiterOfferController::class, 'store'])->middleware('throttle:10,1')->name('store');
+        Route::get('/{offer}/modifier', [RecruiterOfferController::class, 'edit'])->whereNumber('offer')->name('edit');
+        Route::put('/{offer}', [RecruiterOfferController::class, 'update'])->whereNumber('offer')->name('update');
+        Route::post('/{offer}/soumettre', [RecruiterOfferController::class, 'submitForReview'])->whereNumber('offer')->middleware('throttle:10,1')->name('submit');
     });
 
     Route::prefix('admin')->name('admin.')->middleware(['tm.admin'])->group(function () {
