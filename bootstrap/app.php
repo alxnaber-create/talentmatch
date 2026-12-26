@@ -20,6 +20,6 @@ return Application::configure(basePath: dirname(__DIR__))
             'company.verified' => EnsureVerifiedCompany::class,
         ]);
     })
-    ->withExceptions(function (Exceptions $exceptions): void {
+    ->withMiddleware(function (Middleware $middleware): void {\n        $middleware->validateCsrfTokens(except: ['stripe/webhook']);\n    })\n    ->withExceptions(function (Exceptions $exceptions): void {
         //
     })->create();
