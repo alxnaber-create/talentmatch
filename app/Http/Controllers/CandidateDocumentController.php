@@ -110,7 +110,7 @@ class CandidateDocumentController extends Controller
             'metadata' => json_encode(['document_type' => 'cv']),
             'created_at' => now(),
         ]);
-n        $item->delete();
+        $item->delete();
 
         return back()->with('status', 'Le CV a été supprimé de votre espace TalentMatch.');
     }
