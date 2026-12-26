@@ -39,6 +39,9 @@ class CandidateDocumentController extends Controller
         abort_unless(in_array($extension, ['pdf', 'docx'], true), 422, 'Format de fichier non autorisé.');
 
         $disk = config('talentmatch.private_cv_disk', 'local');
+        abort_if($disk === 'public' || config("filesystems.disks.{$disk}.visibility") === 'public', 500, 'Le stockage des CV doit être strictement privé.');
+        abort_unless(config("filesystems.disks.{$disk}.driver") === 'local', 500, 'Le stockage des CV doit utiliser un disque privé local.');
+
         $path = $file->storeAs(
             'candidate-cvs/' . $profile->id,
             Str::uuid()->toString() . '.' . $extension,
@@ -49,7 +52,7 @@ class CandidateDocumentController extends Controller
             return back()->withErrors(['cv' => 'Le stockage privé est indisponible. Réessayez plus tard.']);
         }
 
-        CandidateDocument::create([
+        $document = CandidateDocument::create([
             'candidate_profile_id' => $profile->id,
             'document_type' => 'cv',
             'original_disk' => $disk,
@@ -59,6 +62,15 @@ class CandidateDocumentController extends Controller
             'size_bytes' => $file->getSize(),
             'sha256' => hash_file('sha256', $file->getRealPath()),
             'processing_status' => 'review_required',
+        ]);
+
+        \\Illuminate\\Support\\Facades\\DB::table('audit_logs')->insert([
+            'actor_user_id' => $request->user()->id,
+            'action' => 'candidate.cv_uploaded',
+            'subject_type' => 'candidate_document',
+            'subject_id' => $document->id,
+            'metadata' => json_encode(['document_type' => 'cv', 'size_bytes' => $file->getSize()]),
+            'created_at' => now(),
         ]);
 
         return redirect()->route('candidate.documents.index')
@@ -85,8 +97,20 @@ class CandidateDocumentController extends Controller
         $item = CandidateDocument::where('candidate_profile_id', $profile->id)
             ->where('document_type', 'cv')->findOrFail($document);
 
-        Storage::disk($item->original_disk)->delete($item->original_path);
-        $item->delete();
+        $disk = Storage::disk($item->original_disk);
+        if ($disk->exists($item->original_path) && !$disk->delete($item->original_path)) {
+            return back()->withErrors(['cv' => 'La suppression du fichier a échoué. Réessayez plus tard.']);
+        }
+
+        \\Illuminate\\Support\\Facades\\DB::table('audit_logs')->insert([
+            'actor_user_id' => $request->user()->id,
+            'action' => 'candidate.cv_deleted',
+            'subject_type' => 'candidate_document',
+            'subject_id' => $item->id,
+            'metadata' => json_encode(['document_type' => 'cv']),
+            'created_at' => now(),
+        ]);
+n        $item->delete();
 
         return back()->with('status', 'Le CV a été supprimé de votre espace TalentMatch.');
     }
