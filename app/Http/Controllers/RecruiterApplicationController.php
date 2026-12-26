@@ -121,6 +121,32 @@ class RecruiterApplicationController extends Controller
         return $sharing->downloadOriginal($item, $company->id, $request->user()->id);
     }
 
+    public function assessmentAudio(Request $request, int $application, string $slot)
+    {
+        $company = $this->companyFor($request);
+        abort_unless(in_array($slot, ['english_intro','english_scenario','english_argument','native_intro','native_scenario','native_argument'], true), 404);
+        $item = Application::query()->whereKey($application)->whereNull('withdrawn_at')
+            ->where('status', '!=', 'withdrawn')
+            ->whereHas('jobOffer', fn ($query) => $query->where('company_id', $company->id))
+            ->firstOrFail();
+        $assessment = \\App\\Models\\CandidateLanguageAssessment::where('candidate_profile_id', $item->candidate_profile_id)->firstOrFail();
+        $path = ($assessment->audio_paths ?? [])[$slot] ?? null;
+        abort_unless($path, 404);
+        $disk = config('talentmatch.private_cv_disk', 'local');
+        abort_unless(config("filesystems.disks.{$disk}.driver") === 'local' && Storage::disk($disk)->exists($path), 404);
+        DB::table('audit_logs')->insert([
+            'actor_user_id' => $request->user()->id, 'company_id' => $company->id,
+            'action' => 'recruiter.language_assessment_audio_viewed',
+            'subject_type' => 'application', 'subject_id' => $item->id,
+            'metadata' => json_encode(['slot' => $slot], JSON_THROW_ON_ERROR), 'created_at' => now(),
+        ]);
+        return response()->file(Storage::disk($disk)->path($path), [
+            'Content-Type' => Storage::disk($disk)->mimeType($path) ?: 'application/octet-stream',
+            'Cache-Control' => 'private, no-store, max-age=0',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
     public function updateStatus(Request $request, int $application): RedirectResponse
     {
         $company = $this->companyFor($request);
