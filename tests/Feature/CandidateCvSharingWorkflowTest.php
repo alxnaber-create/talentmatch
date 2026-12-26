@@ -88,7 +88,7 @@ class CandidateCvSharingWorkflowTest extends TestCase
             'candidate_profile_id' => $profile->id,
             'revoked_at' => null,
         ]);
-        $grant = \Illuminate\Support\Facades\Illuminate\Support\Facades\DB::table('candidate_cv_access_grants')->where('application_id', $application->id)->first();
+        $grant = \Illuminate\Support\Facades\DB::table('candidate_cv_access_grants')->where('application_id', $application->id)->first();
         $this->assertEquals(now()->addDays(7)->timestamp, strtotime($grant->expires_at));
         $this->assertDatabaseHas('candidate_notifications', ['candidate_profile_id' => $profile->id, 'type' => 'original_cv_shared']);
     }
