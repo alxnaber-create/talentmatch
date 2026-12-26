@@ -37,7 +37,7 @@ All prices are exclusive of VAT. Annual prices include two free months.
 | Business | €179 | €1,790 | 25 | 30 |
 | Enterprise | Custom | Custom | Custom | Custom |
 
-Paid plans start with a 14-day Stripe trial. The trial is attached to the selected Stripe subscription. The Free plan is the default when a company has no active paid subscription.
+Paid plans start with a 14-day Stripe trial without requiring a payment method at signup. The trial is attached to the selected Stripe subscription; if no payment method is added before the trial ends, Stripe cancels the subscription. The Free plan is the default when a company has no active paid subscription.
 
 ### Stripe setup
 
