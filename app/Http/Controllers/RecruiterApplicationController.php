@@ -1,0 +1,69 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Application;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
+
+class RecruiterApplicationController extends Controller
+{
+    private function companyFor(Request $request)
+    {
+        abort_unless($request->user()->account_type === 'recruiter', 403);
+        $membership = $request->user()->companyMemberships()->with('company')
+            ->where('status', 'active')
+            ->whereHas('company', fn ($q) => $q->where('status', 'verified'))
+            ->first();
+        abort_unless($membership?->company, 403);
+        return $membership->company;
+    }
+
+    public function index(Request $request): View
+    {
+        $company = $this->companyFor($request);
+        $applications = Application::with(['jobOffer', 'candidateProfile'])
+            ->whereHas('jobOffer', fn ($q) => $q->where('company_id', $company->id))
+            ->latest('submitted_at')
+            ->paginate(25);
+        return view('recruiter.applications.index', compact('company', 'applications'));
+    }
+
+    public function updateStatus(Request $request, int $application): RedirectResponse
+    {
+        $company = $this->companyFor($request);
+        $data = $request->validate([
+            'status' => ['required', 'in:under_review,shortlisted,rejected,hired'],
+            'note' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        DB::transaction(function () use ($request, $company, $application, $data) {
+            $item = Application::whereHas('jobOffer', fn ($q) => $q->where('company_id', $company->id))
+                ->lockForUpdate()->findOrFail($application);
+            abort_unless(in_array($item->status, ['submitted', 'under_review', 'shortlisted'], true), 422, 'Cette candidature ne peut plus être modifiée.');
+            $from = $item->status;
+            $item->update(['status' => $data['status']]);
+            DB::table('application_events')->insert([
+                'application_id' => $item->id,
+                'actor_user_id' => $request->user()->id,
+                'event_type' => 'application.status_changed',
+                'from_status' => $from,
+                'to_status' => $data['status'],
+                'note' => $data['note'] ?? null,
+                'created_at' => now(),
+            ]);
+            DB::table('audit_logs')->insert([
+                'actor_user_id' => $request->user()->id,
+                'company_id' => $company->id,
+                'action' => 'application.status_changed',
+                'subject_type' => 'application',
+                'subject_id' => $item->id,
+                'metadata' => json_encode(['from' => $from, 'to' => $data['status']], JSON_THROW_ON_ERROR),
+                'created_at' => now(),
+            ]);
+        });
+        return back()->with('status', 'Statut de la candidature mis à jour.');
+    }
+}
