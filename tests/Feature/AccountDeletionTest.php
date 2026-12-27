@@ -361,6 +361,37 @@ class AccountDeletionTest extends TestCase
         Storage::disk('local')->assertMissing($path);
     }
 
+    public function test_stale_processing_file_cleanup_is_reclaimed_and_completed(): void
+    {
+        Storage::fake('local');
+        $path = 'candidate-cvs/legacy/stale-retry.pdf';
+        Storage::disk('local')->put($path, 'private cv');
+
+        $recordId = DB::table('account_deletion_records')->insertGetId([
+            'user_id' => null,
+            'account_type' => 'candidate',
+            'status' => 'processing',
+            'file_paths' => json_encode([['disk' => 'local', 'path' => $path]]),
+            'processing_token' => (string) \Illuminate\Support\Str::uuid(),
+            'processing_started_at' => now()->subHours(2),
+            'requested_at' => now()->subHours(2),
+            'created_at' => now()->subHours(2),
+            'updated_at' => now()->subHours(2),
+        ]);
+
+        $completed = app(\App\Services\AccountDeletionService::class)->retryPending();
+
+        $this->assertSame(1, $completed);
+        $this->assertDatabaseHas('account_deletion_records', [
+            'id' => $recordId,
+            'status' => 'completed',
+            'file_paths' => null,
+            'processing_token' => null,
+            'processing_started_at' => null,
+        ]);
+        Storage::disk('local')->assertMissing($path);
+    }
+
     public function test_deleted_recruiter_cannot_authenticate(): void
     {
         $owner = $this->user('Deleted Recruiter', 'deleted-recruiter@example.test');
