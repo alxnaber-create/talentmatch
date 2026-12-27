@@ -200,6 +200,18 @@ class AccountDeletionTest extends TestCase
         $this->assertDatabaseHas('users', ['id' => $owner->id, 'status' => 'deleted']);
     }
 
+    public function test_unverified_authenticated_candidate_can_delete_their_account(): void
+    {
+        $candidate = $this->user('Unverified Candidate', 'unverified-delete@example.test', 'candidate');
+        $candidate->forceFill(['email_verified_at' => null])->save();
+
+        $this->actingAs($candidate)->delete(route('account.destroy'), [
+            'current_password' => 'password',
+        ])->assertRedirect(route('home'));
+
+        $this->assertDatabaseMissing('users', ['id' => $candidate->id]);
+    }
+
     public function test_account_deletion_requires_the_current_password(): void
     {
         $candidate = $this->user('Candidate', 'wrong-password@example.test', 'candidate');
