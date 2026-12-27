@@ -9,6 +9,10 @@ use App\Services\AccountDeletionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class AccountDeletionController extends Controller
@@ -25,7 +29,7 @@ class AccountDeletionController extends Controller
         return view('account.deletion', compact('user', 'companies'));
     }
 
-    public function transferOwnership(Request $request, int $company): RedirectResponse
+    public function requestOwnershipTransfer(Request $request, int $company): RedirectResponse
     {
         abort_unless($request->user()->account_type === 'recruiter', 403);
         $data = $request->validate([
@@ -33,19 +37,90 @@ class AccountDeletionController extends Controller
             'successor_user_id' => ['required', 'integer', 'different:'.(string) $request->user()->id],
         ]);
 
-        DB::transaction(function () use ($request, $company, $data) {
-            $item = Company::query()->whereKey($company)->lockForUpdate()->firstOrFail();
-            abort_unless((int) $item->created_by === (int) $request->user()->id, 403, 'Seul le propriétaire actuel peut transférer cette entreprise.');
+        $companyItem = Company::query()->whereKey($company)->where('created_by', $request->user()->id)->firstOrFail();
+        $successor = User::query()->whereKey($data['successor_user_id'])
+            ->where('account_type', 'recruiter')->where('status', 'active')
+            ->whereNotNull('email_verified_at')->firstOrFail();
 
-            $successor = User::query()->whereKey($data['successor_user_id'])
+        CompanyMember::query()->where('company_id', $companyItem->id)
+            ->where('user_id', $successor->id)->where('status', 'active')->firstOrFail();
+
+        $token = Str::random(64);
+        $requestId = DB::transaction(function () use ($companyItem, $successor, $request, $token) {
+            DB::table('company_ownership_transfer_requests')
+                ->where('company_id', $companyItem->id)
+                ->whereNull('accepted_at')
+                ->delete();
+
+            return DB::table('company_ownership_transfer_requests')->insertGetId([
+                'company_id' => $companyItem->id,
+                'from_user_id' => $request->user()->id,
+                'to_user_id' => $successor->id,
+                'token_hash' => hash('sha256', $token),
+                'expires_at' => now()->addHours(48),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        });
+
+        $confirmationUrl = URL::temporarySignedRoute(
+            'account.company.transfer.confirm',
+            now()->addHours(48),
+            ['transferRequest' => $requestId, 'token' => $token]
+        );
+
+        try {
+            Mail::raw(
+                "Bonjour {$successor->name},\n\n"
+                ."{$request->user()->name} vous propose de reprendre la propriété de l’entreprise {$companyItem->name} sur Linktence. "
+                ."Aucun transfert ne sera effectué sans votre confirmation.\n\n"
+                ."Pour accepter ce transfert dans les 48 heures, connectez-vous au compte Linktence associé à {$successor->email}, puis ouvrez ce lien :\n"
+                ."{$confirmationUrl}\n\n"
+                ."Si vous n’attendiez pas cette demande, ignorez ce message.\n",
+                function ($message) use ($successor, $companyItem) {
+                    $message->to($successor->email)
+                        ->subject('Confirmation du transfert de propriété - '.$companyItem->name);
+                }
+            );
+        } catch (\Throwable) {
+            DB::table('company_ownership_transfer_requests')->where('id', $requestId)->delete();
+            throw ValidationException::withMessages([
+                'successor_user_id' => 'Le courriel de confirmation n’a pas pu être envoyé. Aucun transfert n’a été effectué ; réessayez plus tard.',
+            ]);
+        }
+
+        return back()->with('status', 'Une demande de confirmation a été envoyée au membre choisi. La propriété ne sera transférée qu’après son acceptation dans les 48 heures.');
+    }
+
+    public function confirmOwnershipTransfer(Request $request, int $transferRequest, string $token): RedirectResponse
+    {
+        abort_unless($request->user()->account_type === 'recruiter', 403);
+
+        DB::transaction(function () use ($request, $transferRequest, $token) {
+            $pending = DB::table('company_ownership_transfer_requests')
+                ->where('id', $transferRequest)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($pending, 404);
+            abort_unless((int) $pending->to_user_id === (int) $request->user()->id, 403);
+            abort_unless(hash_equals($pending->token_hash, hash('sha256', $token)), 403);
+            abort_if($pending->accepted_at !== null, 409, 'Cette demande a déjà été traitée.');
+            abort_if(now()->greaterThanOrEqualTo($pending->expires_at), 410, 'Cette demande de transfert a expiré.');
+
+            $item = Company::query()->whereKey($pending->company_id)->lockForUpdate()->firstOrFail();
+            abort_unless((int) $item->created_by === (int) $pending->from_user_id, 409, 'Le propriétaire de cette entreprise a changé depuis la demande.');
+
+            $successor = User::query()->whereKey($request->user()->id)
                 ->where('account_type', 'recruiter')->where('status', 'active')
                 ->whereNotNull('email_verified_at')->firstOrFail();
+
             $membership = CompanyMember::query()->where('company_id', $item->id)
                 ->where('user_id', $successor->id)->where('status', 'active')
                 ->lockForUpdate()->firstOrFail();
 
             $currentOwnerMembership = CompanyMember::query()->where('company_id', $item->id)
-                ->where('user_id', $request->user()->id)->lockForUpdate()->first();
+                ->where('user_id', $pending->from_user_id)->lockForUpdate()->first();
 
             $item->update(['created_by' => $successor->id]);
             $membership->update(['role' => 'owner']);
@@ -53,24 +128,37 @@ class AccountDeletionController extends Controller
                 $currentOwnerMembership->update(['role' => 'admin']);
             }
 
-            // Offers retain their recruitment history but must reference a live owner
-            // before the former owner can be anonymized.
             DB::table('job_offers')->where('company_id', $item->id)
-                ->where('created_by', $request->user()->id)
+                ->where('created_by', $pending->from_user_id)
                 ->update(['created_by' => $successor->id, 'updated_at' => now()]);
 
+            DB::table('company_ownership_transfer_requests')
+                ->where('company_id', $item->id)
+                ->whereNull('accepted_at')
+                ->where('id', '!=', $pending->id)
+                ->delete();
+
+            DB::table('company_ownership_transfer_requests')->where('id', $pending->id)->update([
+                'accepted_at' => now(),
+                'updated_at' => now(),
+            ]);
+
             DB::table('audit_logs')->insert([
-                'actor_user_id' => $request->user()->id,
+                'actor_user_id' => $successor->id,
                 'company_id' => $item->id,
-                'action' => 'company.ownership_transferred',
+                'action' => 'company.ownership_transfer_accepted',
                 'subject_type' => 'company',
                 'subject_id' => $item->id,
-                'metadata' => json_encode(['successor_user_id' => $successor->id], JSON_THROW_ON_ERROR),
+                'metadata' => json_encode([
+                    'previous_owner_user_id' => (int) $pending->from_user_id,
+                    'new_owner_user_id' => $successor->id,
+                ], JSON_THROW_ON_ERROR),
                 'created_at' => now(),
             ]);
         });
 
-        return back()->with('status', 'La propriété de l’entreprise a été transférée. Vous pouvez maintenant poursuivre la suppression de votre compte.');
+        return redirect()->route('account.deletion.show')
+            ->with('status', 'Vous avez accepté le transfert. Vous êtes maintenant propriétaire de l’entreprise.');
     }
 
     public function closeCompany(Request $request, int $company): RedirectResponse
