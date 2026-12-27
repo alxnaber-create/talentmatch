@@ -61,12 +61,11 @@ The integration uses Laravel's HTTP client and Stripe's REST API; no Node.js run
 
 Authenticated users can open `/compte/suppression` to review and request account deletion. The request requires the current password and invalidates active sessions.
 
-- Candidate accounts are pseudonymized so recruitment applications can retain referential integrity; profile identity, CV files, anonymized CV files and language-assessment audio are removed from private storage.
-- Application records remain linked to a pseudonymized candidate profile. Free-text notes and event metadata are cleared; status history remains.
-- Original-CV access grants are revoked and document references are detached before document rows are removed.
-- Minimal consent evidence is retained with IP hashes and copied policy text removed. Retention of this evidence must be confirmed against the controller's documented legal basis.
+- Candidate accounts: the candidate profile, identity, CV files, anonymized CV files and language-assessment audio are erased from the active system. Applications remain for the employer's justified recruitment-history purposes, but their candidate-profile foreign key is set to null. Free-text notes, event metadata and scorecard evidence are cleared; only necessary status history and non-identifying recruitment metrics remain.
+- Minimal consent evidence is detached from the candidate profile; IP hashes and copied policy text are removed. Retention of the remaining consent evidence must be confirmed against the controller's documented legal basis.
 - Recruiter owners must transfer company ownership to an active verified teammate or close the company before deleting their personal account. A company with an active/trialing/past-due Stripe subscription cannot be closed until cancellation is confirmed by Stripe.
-- Closed companies are assigned to an active platform administrator as an archival owner; offers are closed, team memberships disabled and CV access revoked.
+- Recruiter user rows are retained as non-login tombstones only where restrictive historical foreign keys still require them; names, email addresses, password access and active memberships are removed.
+- Closed companies retain a tombstoned creator reference; offers are closed, team memberships disabled and CV access revoked.
 - File cleanup failures are recorded without restoring the deleted account. Retry them with `php artisan linktence:retry-account-deletions`.
 
 ### Shared-hosting scheduler
