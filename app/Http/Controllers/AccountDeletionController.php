@@ -66,7 +66,7 @@ class AccountDeletionController extends Controller
         });
 
         $confirmationUrl = URL::temporarySignedRoute(
-            'account.company.transfer.confirm',
+            'account.company.transfer.confirm.show',
             now()->addHours(48),
             ['transferRequest' => $requestId, 'token' => $token]
         );
@@ -85,6 +85,32 @@ class AccountDeletionController extends Controller
         }
 
         return back()->with('status', 'Une demande de confirmation a été envoyée au membre choisi. La propriété ne sera transférée qu’après son acceptation dans les 48 heures.');
+    }
+
+    public function showOwnershipTransferConfirmation(Request $request, int $transferRequest, string $token): View
+    {
+        abort_unless($request->user()->account_type === 'recruiter', 403);
+
+        $pending = DB::table('company_ownership_transfer_requests')
+            ->where('id', $transferRequest)
+            ->first();
+
+        abort_unless($pending, 404);
+        abort_unless((int) $pending->to_user_id === (int) $request->user()->id, 403);
+        abort_unless(hash_equals($pending->token_hash, hash('sha256', $token)), 403);
+        abort_if($pending->accepted_at !== null, 409, 'Cette demande a déjà été traitée.');
+        abort_if(now()->greaterThanOrEqualTo($pending->expires_at), 410, 'Cette demande de transfert a expiré.');
+
+        $company = Company::query()->whereKey($pending->company_id)->firstOrFail();
+        abort_if($company->status === 'closed', 409, 'Une entreprise fermée ne peut pas être transférée.');
+        abort_unless((int) $company->created_by === (int) $pending->from_user_id, 409, 'Le propriétaire de cette entreprise a changé depuis la demande.');
+
+        $requester = User::query()->whereKey($pending->from_user_id)->firstOrFail();
+        return view('account.company-transfer-confirm', [
+            'company' => $company,
+            'requester' => $requester,
+            'confirmationUrl' => $request->fullUrl(),
+        ]);
     }
 
     public function confirmOwnershipTransfer(Request $request, int $transferRequest, string $token): RedirectResponse
