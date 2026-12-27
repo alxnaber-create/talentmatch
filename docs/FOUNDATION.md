@@ -1,4 +1,4 @@
-# TalentMatch — foundation métier
+# Linktence — foundation métier
 
 ## Architecture actuelle
 - Laravel 12 / PHP 8.2+
