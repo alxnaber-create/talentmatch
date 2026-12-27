@@ -20,7 +20,7 @@ class EnsureActiveAccount
             $request->session()->regenerateToken();
 
             return redirect()->route('login')->withErrors([
-                'email' => 'Votre compte est suspendu ou indisponible. Contactez le support TalentMatch.',
+                'email' => 'Votre compte est suspendu ou indisponible. Contactez le support Linktence.',
             ]);
         }
 

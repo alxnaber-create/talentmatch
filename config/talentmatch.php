@@ -5,14 +5,24 @@ return [
     |--------------------------------------------------------------------------
     | Administrative access
     |--------------------------------------------------------------------------
-    | Set the legacy TALENTMATCH_ADMIN_EMAILS variable in Laravel Cloud to a comma-separated list of Linktence administrator addresses
-    | of trusted administrator email addresses. Never expose admin signup.
+    | Set LINKTENCE_ADMIN_EMAILS to a comma-separated list of trusted administrator
+    | email addresses. The previous TALENTMATCH_ADMIN_EMAILS name remains supported.
+    | Never expose admin signup.
     */
     'admin_emails' => array_values(array_filter(array_map(
         'trim',
-        explode(',', (string) env('TALENTMATCH_ADMIN_EMAILS', ''))
+        explode(',', (string) env('LINKTENCE_ADMIN_EMAILS', env('TALENTMATCH_ADMIN_EMAILS', '')))
     ))),
-    'private_cv_disk' => env('TALENTMATCH_PRIVATE_CV_DISK', 'local'),
+    'private_cv_disk' => env('LINKTENCE_PRIVATE_CV_DISK', env('TALENTMATCH_PRIVATE_CV_DISK', 'local')),
+
+    // Proposed one-year target retention period; this value alone never enables deletion.
+    'consent_evidence_retention_days' => (int) env('LINKTENCE_CONSENT_EVIDENCE_RETENTION_DAYS', 365),
+
+    // Keep false until the data controller has formally approved the retention policy.
+    'consent_evidence_purge_enabled' => filter_var(
+        env('LINKTENCE_CONSENT_EVIDENCE_PURGE_ENABLED', false),
+        FILTER_VALIDATE_BOOLEAN
+    ),
 
     'billing' => [
         'trial_days' => 14,

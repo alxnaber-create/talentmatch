@@ -40,6 +40,6 @@ class CandidatePrivacyController extends Controller
         $profile = $request->user()->candidateProfile()->firstOrFail();
         $sharing->withdrawConsent($profile->id, $request->user()->id);
 
-        return back()->with('status', 'Votre autorisation de partage du CV original est retirée. Les accès actifs dans TalentMatch ont été révoqués. Les copies déjà téléchargées ne peuvent pas être récupérées.');
+        return back()->with('status', 'Votre autorisation de partage du CV original est retirée. Les accès actifs dans Linktence ont été révoqués. Les copies déjà téléchargées ne peuvent pas être récupérées.');
     }
 }
