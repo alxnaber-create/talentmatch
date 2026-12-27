@@ -130,6 +130,7 @@ class CandidateCvSharingWorkflowTest extends TestCase
 
     public function test_original_cv_grant_must_match_the_application_candidate_profile(): void
     {
+        Notification::fake();
         [$company, $recruiter, $profile, $application] = $this->fixture(true);
         app(CvSharingService::class)->registerInterest($application, $company->id, $recruiter->id);
 
