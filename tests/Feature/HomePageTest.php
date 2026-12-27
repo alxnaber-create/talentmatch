@@ -11,6 +11,6 @@ class HomePageTest extends TestCase
         $response = $this->get('/');
 
         $response->assertOk();
-        $response->assertSee('TalentMatch');
+        $response->assertSee('Linktence');
     }
 }
