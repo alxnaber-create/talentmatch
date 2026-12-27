@@ -40,4 +40,16 @@ class LocaleSwitchTest extends TestCase
         $this->assertSame('de', $user->fresh()->preferred_locale);
         $this->get('/')->assertOk()->assertSee('Die Recruiting-Plattform, die Talente mit den passenden Chancen verbindet.');
     }
+
+    public function test_recruiter_translation_catalog_covers_offers_applications_and_billing_in_all_supported_locales(): void
+    {
+        foreach (['fr', 'en', 'de', 'es'] as $locale) {
+            foreach (['offers_title', 'matching_criteria', 'applications_title', 'billing_title', 'trialing', 'onsite'] as $key) {
+                $translation = __('recruiter.' . $key, [], $locale);
+                $this->assertNotSame('recruiter.' . $key, $translation, "Missing recruiter.{$key} translation for {$locale}.");
+                $this->assertIsString($translation);
+                $this->assertNotSame('', $translation);
+            }
+        }
+    }
 }
