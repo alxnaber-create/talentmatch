@@ -5,14 +5,14 @@ return [
     |--------------------------------------------------------------------------
     | Administrative access
     |--------------------------------------------------------------------------
-    | Set the legacy TALENTMATCH_ADMIN_EMAILS variable in Laravel Cloud to a comma-separated list of Linktence administrator addresses
+    | Set the legacy LINKTENCE_ADMIN_EMAILS variable in Laravel Cloud to a comma-separated list of Linktence administrator addresses
     | of trusted administrator email addresses. Never expose admin signup.
     */
     'admin_emails' => array_values(array_filter(array_map(
         'trim',
-        explode(',', (string) env('TALENTMATCH_ADMIN_EMAILS', ''))
+        explode(',', (string) env('LINKTENCE_ADMIN_EMAILS', ''))
     ))),
-    'private_cv_disk' => env('TALENTMATCH_PRIVATE_CV_DISK', 'local'),
+    'private_cv_disk' => env('LINKTENCE_PRIVATE_CV_DISK', 'local'),
 
     'billing' => [
         'trial_days' => 14,
