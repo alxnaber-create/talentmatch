@@ -14,10 +14,7 @@ return new class extends Migration {
             $table->foreignId('to_user_id')->constrained('users')->cascadeOnDelete();
             $table->char('token_hash', 64)->unique();
             $table->timestamp('expires_at')->index();
-            $table->timestamp('accepted_at')->nullable();
             $table->timestamps();
-            $table->index(['company_id', 'accepted_at']);
-            $table->index(['to_user_id', 'accepted_at']);
         });
     }
 
