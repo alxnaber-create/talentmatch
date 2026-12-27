@@ -44,7 +44,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .brand { font-size: 25px; font-weight: 850; letter-spacing: -1.3px; color: var(--ink); text-decoration: none; white-space: nowrap; }
 .brand span { color: var(--brand); }
 .navlinks { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
-.navlinks form { margin: 0; }\n.locale-switch { display: inline-flex; gap: 7px; padding-left: 8px; border-left: 1px solid var(--line); }\n.locale-switch a { font-size: 12px; font-weight: 750; text-decoration: none; }\n.locale-switch a[aria-current=true] { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
+.navlinks form { margin: 0; }\n.locale-switch { display: inline-flex; gap: 7px; padding-left: 8px; border-left: 1px solid var(--line); }\n.locale-switch form { margin: 0; }\n.locale-button { border: 0; padding: 2px; background: transparent; color: var(--brand-strong); font: inherit; font-size: 12px; font-weight: 750; cursor: pointer; }\n.locale-button[aria-current=true] { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
 .wrap { width: min(1120px, 100%); margin: 40px auto; padding: 0 24px; }
 .card {
     background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
@@ -106,6 +106,6 @@ th { color: var(--muted); font-size: 13px; }
 @else
 <a href="{{ route('login') }}">{{ __('ui.login') }}</a><a href="{{ route('register.candidate') }}">{{ __('ui.candidate') }}</a><a href="{{ route('register.recruiter') }}">{{ __('ui.recruiter') }}</a>
 @endauth
-<span class="locale-switch" aria-label="{{ __('ui.language') }}">@foreach(['fr'=>'FR','en'=>'EN','de'=>'DE','es'=>'ES'] as $locale=>$label)<a href="{{ route('locale.switch', $locale) }}" lang="{{ $locale }}" hreflang="{{ $locale }}" aria-current="{{ app()->getLocale() === $locale ? 'true' : 'false' }}">{{ $label }}</a>@endforeach</span>
+<span class="locale-switch" aria-label="{{ __('ui.language') }}">@foreach(['fr'=>'FR','en'=>'EN','de'=>'DE','es'=>'ES'] as $locale=>$label)<form method="post" action="{{ route('locale.switch', $locale) }}">@csrf<button type="submit" class="locale-button" lang="{{ $locale }}" aria-current="{{ app()->getLocale() === $locale ? 'true' : 'false' }}">{{ $label }}</button></form>@endforeach</span>
 </nav></header>
 <main id="main-content" class="wrap" tabindex="-1">@if(session('status'))<div class="alert">{{ session('status') }}</div>@endif @yield('content')</main></body></html>
