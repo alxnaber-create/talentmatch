@@ -166,4 +166,11 @@ return [
     'yearly' => 'Jährlich (zwei Monate gratis)',
     'choose' => 'Auswählen',
     'billing_footer' => 'Kandidaten zahlen niemals. Unternehmensdaten und Bewerbungen werden bei einem Tarifwechsel nicht gelöscht; lediglich neue Aktivitäten oberhalb der Limits werden blockiert.',
+    'free' => 'Kostenlos',
+    'trialing' => 'Testphase',
+    'active' => 'Aktiv',
+    'past_due' => 'Überfällig',
+    'canceled' => 'Gekündigt',
+    'incomplete' => 'Unvollständig',
+    'unpaid' => 'Unbezahlt',
 ];
