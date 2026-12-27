@@ -166,7 +166,7 @@ class AccountDeletionService
                     || !is_string($diskConfig['root'] ?? null)
                     || $normalizedPath === ''
                     || str_starts_with($normalizedPath, '/')
-                    || str_contains($normalizedPath, "\\0")
+                    || str_contains($normalizedPath, chr(0))
                     || count(array_intersect(['.', '..'], explode('/', $normalizedPath))) > 0
                 ) {
                     $failures[] = 'Un chemin de fichier non local ou non sûr nécessite une vérification manuelle.';
