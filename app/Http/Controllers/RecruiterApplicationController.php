@@ -161,7 +161,12 @@ class RecruiterApplicationController extends Controller
     public function registerInterest(Request $request, int $application, CvSharingService $sharing): RedirectResponse
     {
         $company = $this->companyFor($request);
-        $item = Application::whereNotNull('candidate_profile_id')->whereHas('jobOffer', fn ($q) => $q->where('company_id', $company->id))->findOrFail($application);
+        $item = Application::query()
+            ->whereNotNull('candidate_profile_id')
+            ->whereNull('withdrawn_at')
+            ->where('status', '!=', 'withdrawn')
+            ->whereHas('jobOffer', fn ($q) => $q->where('company_id', $company->id))
+            ->findOrFail($application);
         $granted = $sharing->registerInterest($item, $company->id, $request->user()->id);
         return back()->with('status', $granted
             ? 'Intérêt enregistré. Le CV original est accessible temporairement selon votre autorisation.'
@@ -171,7 +176,12 @@ class RecruiterApplicationController extends Controller
     public function downloadOriginalCv(Request $request, int $application, CvSharingService $sharing): StreamedResponse
     {
         $company = $this->companyFor($request);
-        $item = Application::whereNotNull('candidate_profile_id')->whereHas('jobOffer', fn ($q) => $q->where('company_id', $company->id))->findOrFail($application);
+        $item = Application::query()
+            ->whereNotNull('candidate_profile_id')
+            ->whereNull('withdrawn_at')
+            ->where('status', '!=', 'withdrawn')
+            ->whereHas('jobOffer', fn ($q) => $q->where('company_id', $company->id))
+            ->findOrFail($application);
         return $sharing->downloadOriginal($item, $company->id, $request->user()->id);
     }
 
