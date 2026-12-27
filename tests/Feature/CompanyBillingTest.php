@@ -92,7 +92,7 @@ class CompanyBillingTest extends TestCase
 
         $response->assertRedirect('https://checkout.stripe.com/c/pay/cs_test_123');
 
-        // A repeated submit in the same browser session must not create a
+        // Repeated submits from any browser session must not create a
         // second Stripe Checkout session for the same company and plan.
         $this->actingAs($owner)->post(route('recruiter.billing.checkout'), [
             'plan' => 'growth',
