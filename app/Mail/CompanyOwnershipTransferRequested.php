@@ -16,16 +16,16 @@ class CompanyOwnershipTransferRequested extends Mailable
         public readonly string $companyName,
         public readonly string $requesterName,
         public readonly string $confirmationUrl,
-        public readonly string $locale = 'fr',
+        public readonly string $recipientLocale = 'fr',
     ) {
     }
 
     public function envelope(): Envelope
     {
-        $locale = in_array($this->locale, ['fr', 'en', 'de', 'es'], true) ? $this->locale : 'fr';
+        $recipientLocale = in_array($this->locale, ['fr', 'en', 'de', 'es'], true) ? $this->locale : 'fr';
 
         return new Envelope(
-            subject: __('notifications.transfer_subject', ['company' => $this->companyName], $locale),
+            subject: __('notifications.transfer_subject', ['company' => $this->companyName], $recipientLocale),
         );
     }
 
