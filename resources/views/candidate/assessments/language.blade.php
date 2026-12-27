@@ -2,7 +2,7 @@
 @section('title', __('candidate.assessment_title'))
 @section('content')
 <div class="card">
-    <span class="pill">Espace candidat</span>
+    <span class="pill">{{ __('candidate.candidate_space') }}</span>
     <h1>{{ __('candidate.assessment_title') }}</h1>
     <p class="muted">{{ __('candidate.assessment_intro', ['language' => strtoupper($assessment->native_language)]) }}</p>
     <form method="POST" action="{{ route('candidate.assessments.audio') }}" enctype="multipart/form-data">
@@ -10,12 +10,12 @@
         <h2>{{ __('candidate.english_section') }}</h2>
         @foreach(['english_intro'=>__('candidate.professional_intro'),'english_scenario'=>__('candidate.scenario'),'english_argument'=>__('candidate.argumentation')] as $field=>$label)
             <label>{{ $label }} <input type="file" name="{{ $field }}" accept="audio/*"></label>
-            <p class="muted">{{ !empty(($assessment->audio_paths ?? [])[$field]) ? '{{ __('candidate.recording_received') }}' : '{{ __('candidate.no_recording') }}' }}</p>
+            <p class="muted">{{ !empty(($assessment->audio_paths ?? [])[$field]) ? __('candidate.recording_received') : __('candidate.no_recording') }}</p>
         @endforeach
         <h2>{{ __('candidate.native_section', ['language' => strtoupper($assessment->native_language)]) }}</h2>
         @foreach(['native_intro'=>__('candidate.professional_intro'),'native_scenario'=>__('candidate.scenario'),'native_argument'=>__('candidate.argumentation')] as $field=>$label)
             <label>{{ $label }} <input type="file" name="{{ $field }}" accept="audio/*"></label>
-            <p class="muted">{{ !empty(($assessment->audio_paths ?? [])[$field]) ? 'Enregistrement reçu' : 'Aucun fichier transmis' }}</p>
+            <p class="muted">{{ !empty(($assessment->audio_paths ?? [])[$field]) ? __('candidate.recording_received') : __('candidate.no_recording') }}</p>
         @endforeach
         <button class="btn" type="submit">{{ __('candidate.save_audio') }}</button>
     </form>
