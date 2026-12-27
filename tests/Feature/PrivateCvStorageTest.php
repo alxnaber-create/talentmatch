@@ -120,13 +120,15 @@ class PrivateCvStorageTest extends TestCase
             'document_type' => 'cv',
             'original_disk' => 'local',
             'original_path' => $original,
-            'anonymized_disk' => 'local',
-            'anonymized_path' => $anonymized,
             'original_filename' => 'cv.pdf',
             'mime_type' => 'application/pdf',
             'size_bytes' => 23,
             'processing_status' => 'approved',
         ]);
+        $document->forceFill([
+            'anonymized_disk' => 'local',
+            'anonymized_path' => $anonymized,
+        ])->save();
 
         $this->actingAs($user)
             ->delete(route('candidate.documents.destroy', $document->id))
