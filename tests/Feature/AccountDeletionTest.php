@@ -124,6 +124,32 @@ class AccountDeletionTest extends TestCase
             'created_at' => now(),
         ]);
 
+        DB::table('application_scorecards')->insert([
+            'application_id' => $applicationId,
+            'score' => 87,
+            'breakdown' => json_encode([['criterion' => 'French fluency', 'evidence' => 'Candidate-specific result']]),
+            'algorithm_version' => 'rules-v1',
+            'calculated_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('application_language_reviews')->insert([
+            'application_id' => $applicationId,
+            'company_id' => $company->id,
+            'reviewed_by_user_id' => $owner->id,
+            'fluency_score' => 5,
+            'pronunciation_score' => 4,
+            'vocabulary_score' => 5,
+            'grammar_score' => 4,
+            'comprehension_score' => 5,
+            'english_level' => 'C1',
+            'native_level' => 'C2',
+            'evidence_notes' => 'Candidate-specific language assessment',
+            'reviewed_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
         $this->actingAs($candidate)->delete(route('account.destroy'), [
             'current_password' => 'password',
         ])->assertRedirect(route('home'));
@@ -137,6 +163,20 @@ class AccountDeletionTest extends TestCase
         $this->assertDatabaseMissing('candidate_cv_access_grants', ['application_id' => $applicationId]);
         $this->assertDatabaseHas('application_events', [
             'application_id' => $applicationId, 'actor_user_id' => null, 'note' => null, 'metadata' => null,
+        ]);
+        $this->assertDatabaseHas('application_scorecards', [
+            'application_id' => $applicationId, 'score' => null, 'breakdown' => '{}',
+        ]);
+        $this->assertDatabaseHas('application_language_reviews', [
+            'application_id' => $applicationId,
+            'fluency_score' => null,
+            'pronunciation_score' => null,
+            'vocabulary_score' => null,
+            'grammar_score' => null,
+            'comprehension_score' => null,
+            'english_level' => null,
+            'native_level' => null,
+            'evidence_notes' => null,
         ]);
         $this->assertDatabaseHas('privacy_consents', [
             'candidate_profile_id' => null, 'capture_ip_hash' => null, 'policy_text' => null,
