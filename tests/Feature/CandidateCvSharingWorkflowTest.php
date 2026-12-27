@@ -156,6 +156,29 @@ class CandidateCvSharingWorkflowTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_recruiter_cannot_register_interest_in_a_withdrawn_application(): void
+    {
+        [$company, $recruiter, $profile, $application] = $this->fixture(true);
+        $application->update(['status' => 'withdrawn', 'withdrawn_at' => now()]);
+
+        $this->actingAs($recruiter)
+            ->post(route('recruiter.applications.interest', $application->id))
+            ->assertNotFound();
+
+        $this->assertDatabaseMissing('recruiter_interests', ['application_id' => $application->id]);
+    }
+
+    public function test_recruiter_cannot_download_original_cv_for_a_withdrawn_application(): void
+    {
+        [$company, $recruiter, $profile, $application] = $this->fixture(true);
+        app(CvSharingService::class)->registerInterest($application, $company->id, $recruiter->id);
+        $application->update(['status' => 'withdrawn', 'withdrawn_at' => now()]);
+
+        $this->actingAs($recruiter)
+            ->get(route('recruiter.applications.cv-original', $application->id))
+            ->assertNotFound();
+    }
+
     public function test_withdrawing_consent_revokes_active_grants_and_blocks_download(): void
     {
         [$company, $recruiter, $profile, $application] = $this->fixture(true);
