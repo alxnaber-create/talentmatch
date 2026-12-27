@@ -1,0 +1,214 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\CandidateProfile;
+use App\Models\Company;
+use App\Models\CompanyMember;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class AccountDeletionTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function user(string $name, string $email, string $type = 'recruiter'): User
+    {
+        return User::create([
+            'name' => $name,
+            'email' => $email,
+            'password' => 'password',
+            'account_type' => $type,
+            'status' => 'active',
+            'email_verified_at' => now(),
+        ]);
+    }
+
+    public function test_candidate_deletion_anonymizes_application_and_removes_private_files_and_cv_grants(): void
+    {
+        Storage::fake('local');
+        config(['talentmatch.private_cv_disk' => 'local']);
+
+        $candidate = $this->user('Candidate Person', 'candidate-delete@example.test', 'candidate');
+        $profile = CandidateProfile::create([
+            'user_id' => $candidate->id, 'public_id' => 'CAND1234',
+            'native_language' => 'fr', 'headline' => 'Personal headline',
+            'summary' => 'Personal summary', 'city' => 'Paris', 'country_code' => 'FR',
+            'visibility' => 'public',
+        ]);
+        DB::table('candidate_identities')->insert([
+            'candidate_profile_id' => $profile->id,
+            'first_name_encrypted' => 'encrypted-first',
+            'last_name_encrypted' => 'encrypted-last',
+            'email_encrypted' => 'encrypted-email',
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        $owner = $this->user('Recruiter', 'recruiter-owner@example.test');
+        $company = Company::create([
+            'name' => 'Example Co', 'slug' => 'example-co',
+            'status' => 'verified', 'created_by' => $owner->id,
+        ]);
+        $offerId = DB::table('job_offers')->insertGetId([
+            'company_id' => $company->id, 'created_by' => $owner->id,
+            'title' => 'French Support', 'slug' => 'french-support',
+            'description' => 'Support role', 'status' => 'published',
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $applicationId = DB::table('applications')->insertGetId([
+            'job_offer_id' => $offerId, 'candidate_profile_id' => $profile->id,
+            'status' => 'under_review', 'submitted_at' => now(),
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        $original = 'candidate-cvs/'.$profile->id.'/original.docx';
+        $anonymized = 'candidate-cvs/'.$profile->id.'/anonymized.docx';
+        $audio = 'candidate-assessments/'.$profile->id.'/english_intro/audio.mp3';
+        Storage::disk('local')->put($original, 'original');
+        Storage::disk('local')->put($anonymized, 'anonymized');
+        Storage::disk('local')->put($audio, 'audio');
+
+        $documentId = DB::table('candidate_documents')->insertGetId([
+            'candidate_profile_id' => $profile->id, 'document_type' => 'cv',
+            'original_disk' => 'local', 'original_path' => $original,
+            'anonymized_disk' => 'local', 'anonymized_path' => $anonymized,
+            'original_filename' => 'cv.docx', 'mime_type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            'size_bytes' => 8, 'processing_status' => 'approved',
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        DB::table('candidate_cv_publications')->insert([
+            'application_id' => $applicationId, 'candidate_document_id' => $documentId,
+            'company_id' => $company->id, 'published_by_user_id' => $owner->id,
+            'published_at' => now(), 'publication_reason' => 'candidate approved',
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        DB::table('candidate_cv_access_grants')->insert([
+            'application_id' => $applicationId, 'company_id' => $company->id,
+            'candidate_profile_id' => $profile->id, 'candidate_document_id' => $documentId,
+            'granted_by_user_id' => $owner->id, 'granted_at' => now(),
+            'expires_at' => now()->addDays(7), 'grant_reason' => 'candidate_pre_authorized_interest',
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        DB::table('candidate_language_assessments')->insert([
+            'candidate_profile_id' => $profile->id, 'native_language' => 'fr',
+            'audio_paths' => json_encode(['english_intro' => $audio]),
+            'status' => 'audio_submitted', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        DB::table('privacy_consents')->insert([
+            'candidate_profile_id' => $profile->id, 'purpose' => 'original_cv_sharing_after_recruiter_interest',
+            'policy_version' => '2.0', 'policy_text' => 'consent text',
+            'policy_hash' => hash('sha256', 'consent text'), 'capture_ip_hash' => hash('sha256', 'ip'),
+            'granted' => true, 'granted_at' => now(), 'capture_method' => 'web',
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        DB::table('application_events')->insert([
+            'application_id' => $applicationId, 'actor_user_id' => $candidate->id,
+            'event_type' => 'application.submitted', 'note' => 'Candidate personal note',
+            'metadata' => json_encode(['email' => $candidate->email]),
+            'created_at' => now(),
+        ]);
+
+        $this->actingAs($candidate)->delete(route('account.destroy'), [
+            'current_password' => 'password',
+        ])->assertRedirect(route('home'));
+
+        $this->assertDatabaseHas('users', ['id' => $candidate->id, 'status' => 'deleted', 'name' => 'Compte supprimé']);
+        $this->assertDatabaseHas('applications', ['id' => $applicationId, 'candidate_profile_id' => $profile->id, 'status' => 'under_review']);
+        $this->assertDatabaseHas('candidate_profiles', [
+            'id' => $profile->id, 'headline' => null, 'summary' => null,
+            'city' => null, 'visibility' => 'private',
+        ]);
+        $this->assertDatabaseMissing('candidate_identities', ['candidate_profile_id' => $profile->id]);
+        $this->assertDatabaseMissing('candidate_documents', ['id' => $documentId]);
+        $this->assertDatabaseMissing('candidate_cv_publications', ['candidate_document_id' => $documentId]);
+        $this->assertDatabaseHas('candidate_cv_access_grants', [
+            'application_id' => $applicationId, 'candidate_document_id' => null,
+        ]);
+        $this->assertDatabaseHas('application_events', [
+            'application_id' => $applicationId, 'actor_user_id' => null, 'note' => null, 'metadata' => null,
+        ]);
+        $this->assertDatabaseHas('privacy_consents', [
+            'candidate_profile_id' => $profile->id, 'capture_ip_hash' => null, 'policy_text' => null,
+        ]);
+        $this->assertDatabaseHas('account_deletion_records', ['user_id' => $candidate->id, 'status' => 'completed']);
+        Storage::disk('local')->assertMissing($original);
+        Storage::disk('local')->assertMissing($anonymized);
+        Storage::disk('local')->assertMissing($audio);
+    }
+
+    public function test_recruiter_must_transfer_company_ownership_before_deletion(): void
+    {
+        $owner = $this->user('Owner', 'owner-delete@example.test');
+        $successor = $this->user('Successor', 'successor@example.test');
+        $company = Company::create([
+            'name' => 'Transfer Co', 'slug' => 'transfer-co',
+            'status' => 'verified', 'created_by' => $owner->id,
+        ]);
+        $ownerMember = CompanyMember::create([
+            'company_id' => $company->id, 'user_id' => $owner->id,
+            'role' => 'owner', 'status' => 'active',
+        ]);
+        CompanyMember::create([
+            'company_id' => $company->id, 'user_id' => $successor->id,
+            'role' => 'admin', 'status' => 'active',
+        ]);
+        $offerId = DB::table('job_offers')->insertGetId([
+            'company_id' => $company->id, 'created_by' => $owner->id,
+            'title' => 'Recruiter', 'slug' => 'recruiter',
+            'description' => 'Role', 'status' => 'draft',
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        $this->actingAs($owner)->post(route('account.company.transfer', $company->id), [
+            'successor_user_id' => $successor->id,
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('companies', ['id' => $company->id, 'created_by' => $successor->id]);
+        $this->assertDatabaseHas('company_members', ['id' => $ownerMember->id, 'role' => 'admin']);
+        $this->assertDatabaseHas('company_members', ['company_id' => $company->id, 'user_id' => $successor->id, 'role' => 'owner']);
+        $this->assertDatabaseHas('job_offers', ['id' => $offerId, 'created_by' => $successor->id]);
+
+        $this->actingAs($owner)->delete(route('account.destroy'), [
+            'current_password' => 'password',
+        ])->assertRedirect(route('home'));
+
+        $this->assertDatabaseHas('users', ['id' => $owner->id, 'status' => 'deleted']);
+        $this->assertDatabaseHas('companies', ['id' => $company->id, 'created_by' => $successor->id]);
+    }
+
+    public function test_owner_can_close_company_without_other_members_after_subscription_is_inactive(): void
+    {
+        $owner = $this->user('Owner', 'owner-close@example.test');
+        $admin = $this->user('Platform Admin', 'platform-admin@example.test', 'admin');
+        $company = Company::create([
+            'name' => 'Closing Co', 'slug' => 'closing-co',
+            'status' => 'verified', 'created_by' => $owner->id,
+        ]);
+        CompanyMember::create([
+            'company_id' => $company->id, 'user_id' => $owner->id,
+            'role' => 'owner', 'status' => 'active',
+        ]);
+
+        $this->actingAs($owner)->post(route('account.company.close', $company->id))->assertRedirect();
+        $this->assertDatabaseHas('companies', ['id' => $company->id, 'status' => 'closed', 'created_by' => $admin->id]);
+
+        $this->actingAs($owner)->delete(route('account.destroy'), [
+            'current_password' => 'password',
+        ])->assertRedirect(route('home'));
+        $this->assertDatabaseHas('users', ['id' => $owner->id, 'status' => 'deleted']);
+    }
+
+    public function test_account_deletion_requires_the_current_password(): void
+    {
+        $candidate = $this->user('Candidate', 'wrong-password@example.test', 'candidate');
+
+        $this->actingAs($candidate)->delete(route('account.destroy'), [
+            'current_password' => 'incorrect',
+        ])->assertSessionHasErrors('current_password');
+
+        $this->assertDatabaseHas('users', ['id' => $candidate->id, 'status' => 'active']);
+    }
+}
