@@ -91,6 +91,21 @@ class CompanyBillingTest extends TestCase
         ]);
 
         $response->assertRedirect('https://checkout.stripe.com/c/pay/cs_test_123');
+
+        // A repeated submit in the same browser session must not create a
+        // second Stripe Checkout session for the same company and plan.
+        $this->actingAs($owner)->post(route('recruiter.billing.checkout'), [
+            'plan' => 'growth',
+            'interval' => 'monthly',
+        ])->assertRedirect('https://checkout.stripe.com/c/pay/cs_test_123');
+
+        $idempotencyKeys = Http::recorded()
+            ->map(fn ($recorded) => $recorded->request->header('Idempotency-Key')[0] ?? null)
+            ->unique()
+            ->values();
+        $this->assertCount(1, $idempotencyKeys);
+        $this->assertNotEmpty($idempotencyKeys->first());
+
         Http::assertSent(function ($request) {
             return $request->url() === 'https://api.stripe.com/v1/checkout/sessions'
                 && $request['line_items[0][price]'] === 'price_growth_monthly'
