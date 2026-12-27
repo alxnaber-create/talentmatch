@@ -8,6 +8,7 @@ use App\Models\CandidateProfile;
 use App\Models\PrivacyConsent;
 use App\Notifications\OriginalCvSharedNotification;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Notification;
 use Throwable;
 use Symfony\Component\HttpFoundation\StreamedResponse;
