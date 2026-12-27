@@ -28,7 +28,7 @@ class OriginalCvSharedNotification extends Notification
             : 'dans 7 jours';
 
         return (new MailMessage)
-            ->subject('Votre CV original a été partagé sur TalentMatch')
+            ->subject('Votre CV original a été partagé sur Linktence')
             ->greeting('Bonjour,')
             ->line('Une entreprise a manifesté son intérêt pour votre candidature.')
             ->line('Entreprise : ' . $this->companyName)
@@ -36,6 +36,6 @@ class OriginalCvSharedNotification extends Notification
             ->line('Conformément à votre autorisation préalable, cette entreprise dispose maintenant d’un accès temporaire à votre CV original.')
             ->line('Cet accès expire le ' . $expiry . '.')
             ->action('Consulter mes notifications', route('candidate.notifications.index'))
-            ->line('Vous pouvez retirer votre autorisation de partage depuis votre espace candidat. Le retrait bloque les accès futurs dans TalentMatch, mais ne permet pas de récupérer les copies déjà téléchargées.');
+            ->line('Vous pouvez retirer votre autorisation de partage depuis votre espace candidat. Le retrait bloque les accès futurs dans Linktence, mais ne permet pas de récupérer les copies déjà téléchargées.');
     }
 }
