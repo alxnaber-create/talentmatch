@@ -1,4 +1,4 @@
-# TalentMatch
+# Linktence
 
 Plateforme ATS SaaS multilingue pour candidats et recruteurs.
 
@@ -23,7 +23,7 @@ Socle initial du dépôt. Les fonctionnalités métier, migrations, tests et l'i
 
 ## Stripe company billing
 
-TalentMatch bills recruiter **companies**, not individual recruiter accounts. Candidate accounts remain free.
+Linktence bills recruiter **companies**, not individual recruiter accounts. Candidate accounts remain free.
 
 ### Commercial plans
 
