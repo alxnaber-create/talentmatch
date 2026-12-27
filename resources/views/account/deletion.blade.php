@@ -29,6 +29,7 @@
                                     @endforeach
                                 </select>
                             </div>
+                            <div class="field"><label for="transfer-password-{{ $company->id }}">Confirmez votre mot de passe</label><input id="transfer-password-{{ $company->id }}" name="current_password" type="password" autocomplete="current-password" required></div>
                             <button class="btn secondary" type="submit">Transférer la propriété</button>
                         </form>
                     @else
@@ -38,6 +39,7 @@
                     @if(!$successors->isNotEmpty())
                         <form method="post" action="{{ route('account.company.close', $company->id) }}" style="margin-top:14px" onsubmit="return confirm('Fermer définitivement l’espace de cette entreprise ? Les offres et accès seront désactivés.');">
                             @csrf
+                            <div class="field"><label for="close-password-{{ $company->id }}">Confirmez votre mot de passe</label><input id="close-password-{{ $company->id }}" name="current_password" type="password" autocomplete="current-password" required></div>
                             <button class="btn secondary" type="submit">Fermer cette entreprise</button>
                         </form>
                     @else
