@@ -8,11 +8,6 @@ Artisan::command('linktence:about', function () {
     $this->info('Linktence — multilingual recruitment ATS');
 })->purpose('Display Linktence project information');
 
-Artisan::command('linktence:retry-account-deletions', function () {
-    $completed = app(\App\Services\AccountDeletionService::class)->retryPending();
-    $this->info("{$completed} account deletion cleanup record(s) completed.");
-})->purpose('Retry pending private-file cleanup after account deletion');
-
 Artisan::command('linktence:purge-detached-consents', function () {
     $retentionDays = config('talentmatch.consent_evidence_retention_days');
 
