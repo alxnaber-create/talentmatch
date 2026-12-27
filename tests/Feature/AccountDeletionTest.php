@@ -144,7 +144,9 @@ class AccountDeletionTest extends TestCase
         $this->assertDatabaseHas('account_deletion_records', ['user_id' => null, 'account_type' => 'candidate', 'status' => 'completed']);
         Storage::disk('local')->assertMissing($original);
         Storage::disk('local')->assertMissing($anonymized);
-        foreach ($audioPaths as $audioPath) {\n            Storage::disk('local')->assertMissing($audioPath);\n        }
+        foreach ($audioPaths as $audioPath) {
+            Storage::disk('local')->assertMissing($audioPath);
+        }
         Storage::disk('public')->assertMissing($legacyPublicPath);
     }
 
@@ -275,7 +277,7 @@ class AccountDeletionTest extends TestCase
             'updated_at' => now(),
         ]);
 
-        $completed = app(\\App\\Services\\AccountDeletionService::class)->retryPending();
+        $completed = app(\App\Services\AccountDeletionService::class)->retryPending();
 
         $this->assertSame(1, $completed);
         $this->assertDatabaseHas('account_deletion_records', [
