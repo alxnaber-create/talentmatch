@@ -112,6 +112,7 @@ class RecruiterTeamController extends Controller
         $invitation = CompanyInvitation::where('token_hash', hash('sha256', $token))->firstOrFail();
         abort_if($invitation->accepted_at || $invitation->revoked_at || $invitation->expires_at->isPast(), 410, 'Cette invitation n’est plus valide.');
         abort_unless(mb_strtolower($request->user()->email) === mb_strtolower($invitation->email), 403, 'Cette invitation a été envoyée à une autre adresse e-mail.');
+        abort_unless($invitation->company->status === 'verified', 409, 'Cette entreprise n’accepte actuellement aucune nouvelle adhésion.');
         return view('recruiter.team.accept', compact('invitation', 'token'));
     }
 
@@ -125,7 +126,9 @@ class RecruiterTeamController extends Controller
         DB::transaction(function () use ($request, $invitation, $billing) {
             $lockedInvitation = CompanyInvitation::whereKey($invitation->id)->lockForUpdate()->firstOrFail();
             abort_if($lockedInvitation->accepted_at || $lockedInvitation->revoked_at || $lockedInvitation->expires_at->isPast(), 410, 'Cette invitation n’est plus valide.');
-            $billing->assertCanAcceptInvitation($lockedInvitation->company);
+            $company = $lockedInvitation->company;
+            abort_unless($company->status === 'verified', 409, 'Cette entreprise n’accepte actuellement aucune nouvelle adhésion.');
+            $billing->assertCanAcceptInvitation($company);
             $member = CompanyMember::firstOrNew([
                 'company_id' => $lockedInvitation->company_id,
                 'user_id' => $request->user()->id,
