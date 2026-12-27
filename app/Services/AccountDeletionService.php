@@ -61,11 +61,24 @@ class AccountDeletionService
                     DB::table('application_events')->whereIn('application_id', $applicationIds)->update([
                         'actor_user_id' => null, 'note' => null, 'metadata' => null,
                     ]);
+                    // Historical workflow status may be retained, but individual
+                    // candidate assessment results are personal data and must not
+                    // survive account erasure in a merely pseudonymized form.
                     DB::table('application_language_reviews')->whereIn('application_id', $applicationIds)->update([
-                        'evidence_notes' => null, 'updated_at' => now(),
+                        'fluency_score' => null,
+                        'pronunciation_score' => null,
+                        'vocabulary_score' => null,
+                        'grammar_score' => null,
+                        'comprehension_score' => null,
+                        'english_level' => null,
+                        'native_level' => null,
+                        'evidence_notes' => null,
+                        'updated_at' => now(),
                     ]);
                     DB::table('application_scorecards')->whereIn('application_id', $applicationIds)->update([
-                        'breakdown' => json_encode((object) [], JSON_THROW_ON_ERROR), 'updated_at' => now(),
+                        'score' => null,
+                        'breakdown' => json_encode((object) [], JSON_THROW_ON_ERROR),
+                        'updated_at' => now(),
                     ]);
                     // Preserve recruitment status history but sever the candidate identity link.
                     DB::table('applications')->whereIn('id', $applicationIds)->update([
