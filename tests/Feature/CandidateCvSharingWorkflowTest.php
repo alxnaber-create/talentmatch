@@ -412,4 +412,23 @@ class CandidateCvSharingWorkflowTest extends TestCase
         ]);
     }
 
+
+    public function test_original_cv_sharing_notification_uses_candidate_preferred_locale(): void
+    {
+        Notification::fake();
+        [$company, $recruiter, $profile, $application] = $this->fixture(true);
+        $profile->user->update(['preferred_locale' => 'de']);
+
+        app(CvSharingService::class)->registerInterest($application, $company->id, $recruiter->id);
+
+        Notification::assertSentOnDemand(OriginalCvSharedNotification::class, function ($notification, $channels) {
+            return in_array('mail', $channels, true) && $notification->locale === 'de';
+        });
+        $this->assertDatabaseHas('candidate_notifications', [
+            'candidate_profile_id' => $profile->id,
+            'type' => 'original_cv_shared',
+            'title' => 'Ihr Original-Lebenslauf wurde freigegeben',
+        ]);
+    }
+
 }
