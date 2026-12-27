@@ -422,7 +422,7 @@ class CandidateCvSharingWorkflowTest extends TestCase
         app(CvSharingService::class)->registerInterest($application, $company->id, $recruiter->id);
 
         Notification::assertSentOnDemand(OriginalCvSharedNotification::class, function ($notification, $channels) {
-            return in_array('mail', $channels, true) && $notification->locale === 'de';
+            return in_array('mail', $channels, true) && $notification->recipientLocale === 'de';
         });
         $this->assertDatabaseHas('candidate_notifications', [
             'candidate_profile_id' => $profile->id,
