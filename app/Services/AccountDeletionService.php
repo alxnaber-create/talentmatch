@@ -87,7 +87,13 @@ class AccountDeletionService
             DB::table('company_members')->where('user_id', $lockedUser->id)->update([
                 'status' => 'inactive', 'updated_at' => now(),
             ]);
-            DB::table('application_events')->where('actor_user_id', $lockedUser->id)->update([\n                'actor_user_id' => null, 'note' => null, 'metadata' => null,\n            ]);\n            DB::table('application_language_reviews')->where('reviewed_by_user_id', $lockedUser->id)->update([\n                'evidence_notes' => null, 'updated_at' => now(),\n            ]);\n            DB::table('audit_logs')->where('actor_user_id', $lockedUser->id)->update([
+            DB::table('application_events')->where('actor_user_id', $lockedUser->id)->update([
+                'actor_user_id' => null, 'note' => null, 'metadata' => null,
+            ]);
+            DB::table('application_language_reviews')->where('reviewed_by_user_id', $lockedUser->id)->update([
+                'evidence_notes' => null, 'updated_at' => now(),
+            ]);
+            DB::table('audit_logs')->where('actor_user_id', $lockedUser->id)->update([
                 'actor_user_id' => null, 'ip_hash' => null, 'metadata' => null,
             ]);
 
