@@ -364,11 +364,18 @@ class AccountDeletionTest extends TestCase
             'updated_at' => now()->subYears(2),
         ]);
 
-        config(['talentmatch.consent_evidence_retention_days' => null]);
+        config([
+            'talentmatch.consent_evidence_retention_days' => 1825,
+            'talentmatch.consent_evidence_purge_enabled' => false,
+        ]);
         $this->artisan('linktence:purge-detached-consents')->assertExitCode(1);
         $this->assertDatabaseHas('privacy_consents', ['id' => $recordId]);
 
         config(['talentmatch.consent_evidence_retention_days' => 30]);
+        $this->artisan('linktence:purge-detached-consents')->assertExitCode(1);
+        $this->assertDatabaseHas('privacy_consents', ['id' => $recordId]);
+
+        config(['talentmatch.consent_evidence_purge_enabled' => true]);
         $this->artisan('linktence:purge-detached-consents')->assertExitCode(0);
         $this->assertDatabaseMissing('privacy_consents', ['id' => $recordId]);
     }
