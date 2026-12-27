@@ -34,7 +34,7 @@ Route::get('/langue/{locale}', function (Request $request, string $locale) {
         $request->user()->forceFill(['preferred_locale' => $locale])->save();
     }
 
-    return redirect()->back();
+    return redirect()->route('home');
 })->middleware('throttle:30,1')->name('locale.switch');
 
 Route::post('/stripe/webhook', StripeWebhookController::class)->name('stripe.webhook');
