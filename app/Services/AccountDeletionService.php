@@ -50,34 +50,32 @@ class AccountDeletionService
                     DB::table('application_events')->whereIn('application_id', $applicationIds)->update([
                         'actor_user_id' => null, 'note' => null, 'metadata' => null,
                     ]);
+                    DB::table('application_language_reviews')->whereIn('application_id', $applicationIds)->update([
+                        'evidence_notes' => null, 'updated_at' => now(),
+                    ]);
+                    DB::table('application_scorecards')->whereIn('application_id', $applicationIds)->update([
+                        'breakdown' => json_encode((object) [], JSON_THROW_ON_ERROR), 'updated_at' => now(),
+                    ]);
+                    // Preserve recruitment status history but sever the candidate identity link.
+                    DB::table('applications')->whereIn('id', $applicationIds)->update([
+                        'candidate_profile_id' => null, 'updated_at' => now(),
+                    ]);
                 }
 
                 DB::table('candidate_notifications')->where('candidate_profile_id', $profile->id)->delete();
-                DB::table('candidate_language_assessments')->where('candidate_profile_id', $profile->id)->delete();
-                DB::table('candidate_documents')->where('candidate_profile_id', $profile->id)->delete();
-                DB::table('candidate_identities')->where('candidate_profile_id', $profile->id)->delete();
 
-                // Keep only minimal consent evidence linked to a pseudonymized profile.
+                // Retain only minimal, detached consent evidence. IP hashes and
+                // copied policy text are not needed for this limited record.
                 DB::table('privacy_consents')->where('candidate_profile_id', $profile->id)->update([
+                    'candidate_profile_id' => null,
                     'capture_ip_hash' => null,
                     'policy_text' => null,
                     'updated_at' => now(),
                 ]);
 
-                DB::table('candidate_profiles')->where('id', $profile->id)->update([
-                    'public_id' => 'DEL' . strtoupper(Str::random(5)),
-                    'native_language' => 'zz',
-                    'headline' => null,
-                    'summary' => null,
-                    'city' => null,
-                    'country_code' => null,
-                    'availability' => null,
-                    'visibility' => 'private',
-                    'skills' => null,
-                    'languages' => null,
-                    'years_experience' => null,
-                    'updated_at' => now(),
-                ]);
+                // The profile deletion cascades to its identity, documents,
+                // language assessment and now-revoked CV grants.
+                DB::table('candidate_profiles')->where('id', $profile->id)->delete();
             }
 
             $oldEmail = $lockedUser->email;
@@ -89,7 +87,7 @@ class AccountDeletionService
             DB::table('company_members')->where('user_id', $lockedUser->id)->update([
                 'status' => 'inactive', 'updated_at' => now(),
             ]);
-            DB::table('audit_logs')->where('actor_user_id', $lockedUser->id)->update([
+            DB::table('application_events')->where('actor_user_id', $lockedUser->id)->update([\n                'actor_user_id' => null, 'note' => null, 'metadata' => null,\n            ]);\n            DB::table('application_language_reviews')->where('reviewed_by_user_id', $lockedUser->id)->update([\n                'evidence_notes' => null, 'updated_at' => now(),\n            ]);\n            DB::table('audit_logs')->where('actor_user_id', $lockedUser->id)->update([
                 'actor_user_id' => null, 'ip_hash' => null, 'metadata' => null,
             ]);
 
@@ -103,15 +101,23 @@ class AccountDeletionService
                 'updated_at' => now(),
             ]);
 
-            DB::table('users')->where('id', $lockedUser->id)->update([
-                'name' => 'Compte supprimé',
-                'email' => 'deleted+' . $lockedUser->id . '@deleted.linktence.invalid',
-                'password' => Hash::make(Str::random(64)),
-                'email_verified_at' => null,
-                'remember_token' => null,
-                'status' => 'deleted',
-                'updated_at' => now(),
-            ]);
+            if ($lockedUser->account_type === 'candidate') {
+                // With candidate-profile links removed from applications and
+                // consent evidence detached, the candidate login row can be erased.
+                DB::table('users')->where('id', $lockedUser->id)->delete();
+            } else {
+                // Recruiter history still has restrictive creator/reviewer foreign
+                // keys. Keep a non-login tombstone with no direct identity.
+                DB::table('users')->where('id', $lockedUser->id)->update([
+                    'name' => 'Compte supprimé',
+                    'email' => 'deleted+' . $lockedUser->id . '@deleted.linktence.invalid',
+                    'password' => Hash::make(Str::random(64)),
+                    'email_verified_at' => null,
+                    'remember_token' => null,
+                    'status' => 'deleted',
+                    'updated_at' => now(),
+                ]);
+            }
 
             DB::table('audit_logs')->insert([
                 'actor_user_id' => null,
