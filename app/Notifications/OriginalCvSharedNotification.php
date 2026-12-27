@@ -1,10 +1,10 @@
 <?php
 
-namespace App\\Notifications;
+namespace App\Notifications;
 
-use Illuminate\\Bus\\Queueable;
-use Illuminate\\Notifications\\Messages\\MailMessage;
-use Illuminate\\Notifications\\Notification;
+use Illuminate\Bus\Queueable;
+use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Notifications\Notification;
 
 class OriginalCvSharedNotification extends Notification
 {
@@ -26,7 +26,7 @@ class OriginalCvSharedNotification extends Notification
     {
         $locale = in_array($this->locale, ['fr', 'en', 'de', 'es'], true) ? $this->locale : 'en';
         $expiry = $this->expiresAt
-            ? \\Illuminate\\Support\\Carbon::parse($this->expiresAt)->locale($locale)->translatedFormat('d F Y H:i')
+            ? \Illuminate\Support\Carbon::parse($this->expiresAt)->locale($locale)->translatedFormat('d F Y H:i')
             : __('notifications.expires', [], $locale);
 
         return (new MailMessage)
