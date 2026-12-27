@@ -285,7 +285,10 @@ class AccountDeletionService
                 $query->where('status', 'pending')
                     ->orWhere(function ($query) use ($staleBefore) {
                         $query->where('status', 'processing')
-                            ->where('processing_started_at', '<=', $staleBefore);
+                            ->where(function ($query) use ($staleBefore) {
+                                $query->whereNull('processing_started_at')
+                                    ->orWhere('processing_started_at', '<=', $staleBefore);
+                            });
                     });
             })
             ->orderBy('id')
