@@ -6,8 +6,10 @@ use App\Models\CandidateProfile;
 use App\Models\Company;
 use App\Models\CompanyMember;
 use App\Models\User;
+use App\Mail\CompanyOwnershipTransferRequested;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -195,8 +197,10 @@ class AccountDeletionTest extends TestCase
         Storage::disk('public')->assertMissing($legacyPublicPath);
     }
 
-    public function test_recruiter_must_transfer_company_ownership_before_deletion(): void
+    public function test_company_ownership_transfer_requires_successor_email_confirmation_before_deletion(): void
     {
+        Mail::fake();
+
         $owner = $this->user('Owner', 'owner-delete@example.test');
         $successor = $this->user('Successor', 'successor@example.test');
         $company = Company::create([
@@ -220,12 +224,38 @@ class AccountDeletionTest extends TestCase
 
         $this->actingAs($owner)->post(route('account.company.transfer', $company->id), [
             'successor_user_id' => $successor->id, 'current_password' => 'password',
-        ])->assertRedirect();
+        ])->assertRedirect()->assertSessionHas('status');
+
+        $this->assertDatabaseHas('companies', ['id' => $company->id, 'created_by' => $owner->id]);
+        $this->assertDatabaseHas('company_members', ['id' => $ownerMember->id, 'role' => 'owner']);
+        $this->assertDatabaseHas('company_members', ['company_id' => $company->id, 'user_id' => $successor->id, 'role' => 'admin']);
+        $this->assertDatabaseHas('company_ownership_transfer_requests', [
+            'company_id' => $company->id, 'from_user_id' => $owner->id,
+            'to_user_id' => $successor->id, 'accepted_at' => null,
+        ]);
+
+        $this->assertDatabaseHas('job_offers', ['id' => $offerId, 'created_by' => $owner->id]);
+        $this->actingAs($owner)->delete(route('account.destroy'), [
+            'current_password' => 'password',
+        ])->assertStatus(409);
+
+        $sentMail = Mail::sent(CompanyOwnershipTransferRequested::class);
+        $this->assertCount(1, $sentMail);
+        $confirmationUrl = $sentMail->first()->confirmationUrl;
+
+        $this->actingAs($successor)->get($confirmationUrl)
+            ->assertRedirect(route('account.deletion.show'))
+            ->assertSessionHas('status');
 
         $this->assertDatabaseHas('companies', ['id' => $company->id, 'created_by' => $successor->id]);
         $this->assertDatabaseHas('company_members', ['id' => $ownerMember->id, 'role' => 'admin']);
         $this->assertDatabaseHas('company_members', ['company_id' => $company->id, 'user_id' => $successor->id, 'role' => 'owner']);
         $this->assertDatabaseHas('job_offers', ['id' => $offerId, 'created_by' => $successor->id]);
+        $this->assertDatabaseHas('company_ownership_transfer_requests', [
+            'company_id' => $company->id, 'to_user_id' => $successor->id,
+        ]);
+        $this->assertNotNull(DB::table('company_ownership_transfer_requests')
+            ->where('company_id', $company->id)->value('accepted_at'));
 
         $this->actingAs($owner)->delete(route('account.destroy'), [
             'current_password' => 'password',
