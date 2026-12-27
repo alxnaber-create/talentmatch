@@ -244,6 +244,13 @@ class AccountDeletionTest extends TestCase
         $confirmationUrl = $sentMail->first()->confirmationUrl;
 
         $this->actingAs($successor)->get($confirmationUrl)
+            ->assertOk()
+            ->assertSee('J’accepte de devenir propriétaire');
+
+        // Opening an email link must never perform the ownership change by itself.
+        $this->assertDatabaseHas('companies', ['id' => $company->id, 'created_by' => $owner->id]);
+
+        $this->actingAs($successor)->post($confirmationUrl)
             ->assertRedirect(route('account.deletion.show'))
             ->assertSessionHas('status');
 
