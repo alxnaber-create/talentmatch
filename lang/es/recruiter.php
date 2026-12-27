@@ -132,4 +132,10 @@ return [
     'published' => 'Publicada',
     'paused' => 'Pausada',
     'closed' => 'Cerrada',
+    'permanent' => 'Indefinido',
+    'fixed_term' => 'Temporal',
+    'temporary' => 'Trabajo temporal',
+    'internship' => 'Prácticas',
+    'freelance' => 'Autónomo',
+    'withdrawn' => 'Retirada',
 ];
