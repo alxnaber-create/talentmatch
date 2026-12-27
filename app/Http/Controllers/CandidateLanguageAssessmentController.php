@@ -46,13 +46,7 @@ class CandidateLanguageAssessmentController extends Controller
             'native_argument' => ['nullable', 'file', 'mimes:mp3,wav,m4a,webm,ogg', 'max:20480'],
         ]);
         $disk = config('talentmatch.private_cv_disk', 'local');
-        abort_unless(
-            $disk !== 'public'
-            && config("filesystems.disks.{$disk}.driver") === 'local'
-            && config("filesystems.disks.{$disk}.visibility") !== 'public',
-            422,
-            'Le stockage audio doit être un disque local privé.'
-        );
+        app(\App\Services\PrivateLocalStorage::class)->assertDisk($disk, 422);
         $assessment = CandidateLanguageAssessment::firstOrCreate(
             ['candidate_profile_id' => $profile->id],
             ['native_language' => $profile->native_language, 'audio_paths' => [], 'status' => 'in_progress']
