@@ -94,15 +94,8 @@ class CandidateDocumentController extends Controller
             ->where('document_type', 'cv')->findOrFail($document);
 
         $privateDisk = config('talentmatch.private_cv_disk', 'local');
-        abort_unless(
-            $privateDisk !== 'public'
-            && $item->original_disk === $privateDisk
-            && config("filesystems.disks.{$privateDisk}.driver") === 'local'
-            && config("filesystems.disks.{$privateDisk}.visibility") !== 'public',
-            404
-        );
-        abort_unless(Storage::disk($privateDisk)->exists($item->original_path), 404);
-        abort_unless(Storage::disk($privateDisk)->getVisibility($item->original_path) !== 'public', 404);
+        abort_unless($item->original_disk === $privateDisk, 404);
+        app(\App\Services\PrivateLocalStorage::class)->assertFile($privateDisk, $item->original_path, 404);
 
         return Storage::disk($privateDisk)->download(
             $item->original_path,
