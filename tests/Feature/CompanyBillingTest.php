@@ -91,6 +91,21 @@ class CompanyBillingTest extends TestCase
         ]);
 
         $response->assertRedirect('https://checkout.stripe.com/c/pay/cs_test_123');
+
+        // Repeated submits from any browser session must not create a
+        // second Stripe Checkout session for the same company and plan.
+        $this->actingAs($owner)->post(route('recruiter.billing.checkout'), [
+            'plan' => 'growth',
+            'interval' => 'monthly',
+        ])->assertRedirect('https://checkout.stripe.com/c/pay/cs_test_123');
+
+        $idempotencyKeys = Http::recorded()
+            ->map(fn ($recorded) => $recorded[0]->header('Idempotency-Key')[0] ?? null)
+            ->unique()
+            ->values();
+        $this->assertCount(1, $idempotencyKeys);
+        $this->assertNotEmpty($idempotencyKeys->first());
+
         Http::assertSent(function ($request) {
             return $request->url() === 'https://api.stripe.com/v1/checkout/sessions'
                 && $request['line_items[0][price]'] === 'price_growth_monthly'
@@ -134,6 +149,8 @@ class CompanyBillingTest extends TestCase
                 'object' => [
                     'id' => 'sub_test_123',
                     'customer' => 'cus_test_123',
+                    'customer_email' => 'candidate-private@example.test',
+                    'customer_address' => ['line1' => 'Private Street 12', 'city' => 'Sofia'],
                     'status' => 'trialing',
                     'metadata' => [
                         'company_id' => (string) $company->id,
@@ -165,6 +182,11 @@ class CompanyBillingTest extends TestCase
         $this->assertDatabaseHas('stripe_webhook_events', [
             'stripe_event_id' => 'evt_subscription_created_123',
         ]);
+        $storedEvent = \App\Models\StripeWebhookEvent::where('stripe_event_id', 'evt_subscription_created_123')->firstOrFail();
+        $this->assertSame('sub_test_123', $storedEvent->payload['object_id']);
+        $this->assertArrayNotHasKey('customer_email', $storedEvent->payload);
+        $this->assertArrayNotHasKey('customer_address', $storedEvent->payload);
+        $this->assertStringNotContainsString('candidate-private@example.test', json_encode($storedEvent->payload));
 
         $this->call('POST', '/stripe/webhook', [], [], [], $server, $body)->assertOk();
         $this->assertSame(1, CompanySubscription::where('company_id', $company->id)->count());

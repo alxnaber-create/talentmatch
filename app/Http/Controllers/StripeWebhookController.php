@@ -22,7 +22,15 @@ class StripeWebhookController extends Controller
             ['stripe_event_id' => $event['id']],
             [
                 'event_type' => $event['type'],
-                'payload' => $event,
+                // Keep only the identifiers needed for an operational audit.
+                // Stripe event objects may contain customer email, address and tax data.
+                'payload' => [
+                    'id' => $event['id'],
+                    'type' => $event['type'],
+                    'created' => $event['created'] ?? null,
+                    'livemode' => $event['livemode'] ?? null,
+                    'object_id' => $event['data']['object']['id'] ?? null,
+                ],
             ]
         );
 
