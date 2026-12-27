@@ -114,7 +114,7 @@ class CandidateDocumentController extends Controller
 
         $privateDisk = config('talentmatch.private_cv_disk', 'local');
         abort_unless($item->original_disk === $privateDisk, 404);
-        $storage = app(\\App\\Services\\PrivateLocalStorage::class);
+        $storage = app(\App\Services\PrivateLocalStorage::class);
         $storage->assertDisk($privateDisk, 404);
 
         $disk = Storage::disk($privateDisk);
