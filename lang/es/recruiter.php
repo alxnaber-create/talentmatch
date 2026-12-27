@@ -166,4 +166,11 @@ return [
     'yearly' => 'Anual (dos meses gratis)',
     'choose' => 'Elegir',
     'billing_footer' => 'Los candidatos nunca pagan. Los datos de la empresa y las candidaturas no se eliminan al cambiar de plan; solo se bloquean las nuevas acciones que superen los límites.',
+    'free' => 'Gratuito',
+    'trialing' => 'Prueba',
+    'active' => 'Activa',
+    'past_due' => 'Pago pendiente',
+    'canceled' => 'Cancelada',
+    'incomplete' => 'Incompleta',
+    'unpaid' => 'Impagada',
 ];
