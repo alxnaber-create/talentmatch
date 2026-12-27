@@ -174,21 +174,8 @@ class AccountDeletionService
                 }
 
                 $storage = Storage::disk($disk);
-                if ($storage->exists($normalizedPath)) {
-                    $absolutePath = $storage->path($normalizedPath);
-                    $resolvedRoot = realpath($diskConfig['root']);
-                    $resolvedFile = realpath($absolutePath);
-                    if (
-                        $resolvedRoot === false
-                        || $resolvedFile === false
-                        || !str_starts_with($resolvedFile, rtrim($resolvedRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR)
-                    ) {
-                        $failures[] = 'Un chemin de fichier sort du stockage autorisé et nécessite une vérification manuelle.';
-                        continue;
-                    }
-                    if (!$storage->delete($normalizedPath)) {
-                        $failures[] = 'La suppression d’un fichier local a échoué.';
-                    }
+                if ($storage->exists($normalizedPath) && !$storage->delete($normalizedPath)) {
+                    $failures[] = 'La suppression d’un fichier local a échoué.';
                 }
             } catch (Throwable $exception) {
                 report($exception);
