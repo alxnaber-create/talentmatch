@@ -56,3 +56,25 @@ Paid plans start with a 14-day Stripe trial without requiring a payment method a
 The webhook verifies the Stripe signature and timestamp, stores event IDs for idempotency, and synchronizes subscription status and period dates. Do not mark an account as paid based on the browser success redirect: the signed webhook is authoritative.
 
 The integration uses Laravel's HTTP client and Stripe's REST API; no Node.js runtime or Stripe PHP SDK is required. Stripe Checkout and the Customer Portal are hosted by Stripe. Never commit live or test secret keys to the repository.
+
+## Account deletion and privacy
+
+Authenticated users can open `/compte/suppression` to review and request account deletion. The request requires the current password and invalidates active sessions.
+
+- Candidate accounts are pseudonymized so recruitment applications can retain referential integrity; profile identity, CV files, anonymized CV files and language-assessment audio are removed from private storage.
+- Application records remain linked to a pseudonymized candidate profile. Free-text notes and event metadata are cleared; status history remains.
+- Original-CV access grants are revoked and document references are detached before document rows are removed.
+- Minimal consent evidence is retained with IP hashes and copied policy text removed. Retention of this evidence must be confirmed against the controller's documented legal basis.
+- Recruiter owners must transfer company ownership to an active verified teammate or close the company before deleting their personal account. A company with an active/trialing/past-due Stripe subscription cannot be closed until cancellation is confirmed by Stripe.
+- Closed companies are assigned to an active platform administrator as an archival owner; offers are closed, team memberships disabled and CV access revoked.
+- File cleanup failures are recorded without restoring the deleted account. Retry them with `php artisan linktence:retry-account-deletions`.
+
+### Shared-hosting scheduler
+
+The application schedules the private-file cleanup retry hourly. Configure the hosting cron to run Laravel's scheduler once per minute:
+
+```cron
+* * * * * cd /path/to/linktence && php artisan schedule:run >> /dev/null 2>&1
+```
+
+The account deletion record temporarily retains private storage paths only while cleanup is pending; paths are cleared after successful deletion. Configure backup rotation and expiry separately: removing a file from the active storage disk does not erase historical backup copies. Set and publish retention periods only after reviewing the applicable legal and contractual obligations.
