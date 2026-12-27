@@ -229,10 +229,11 @@ class AccountDeletionTest extends TestCase
         $this->assertDatabaseHas('companies', ['id' => $company->id, 'created_by' => $owner->id]);
         $this->assertDatabaseHas('company_members', ['id' => $ownerMember->id, 'role' => 'owner']);
         $this->assertDatabaseHas('company_members', ['company_id' => $company->id, 'user_id' => $successor->id, 'role' => 'admin']);
-        $this->assertDatabaseHas('company_ownership_transfer_requests', [
-            'company_id' => $company->id, 'from_user_id' => $owner->id,
-            'to_user_id' => $successor->id, 'accepted_at' => null,
-        ]);
+        $transferRequest = DB::table('company_ownership_transfer_requests')
+            ->where('company_id', $company->id)->first();
+        $this->assertNotNull($transferRequest);
+        $this->assertSame($owner->id, (int) $transferRequest->from_user_id);
+        $this->assertSame($successor->id, (int) $transferRequest->to_user_id);
 
         $this->assertDatabaseHas('job_offers', ['id' => $offerId, 'created_by' => $owner->id]);
         $this->actingAs($owner)->delete(route('account.destroy'), [
@@ -258,11 +259,8 @@ class AccountDeletionTest extends TestCase
         $this->assertDatabaseHas('company_members', ['id' => $ownerMember->id, 'role' => 'admin']);
         $this->assertDatabaseHas('company_members', ['company_id' => $company->id, 'user_id' => $successor->id, 'role' => 'owner']);
         $this->assertDatabaseHas('job_offers', ['id' => $offerId, 'created_by' => $successor->id]);
-        $this->assertDatabaseHas('company_ownership_transfer_requests', [
-            'company_id' => $company->id, 'to_user_id' => $successor->id,
-        ]);
-        $this->assertNotNull(DB::table('company_ownership_transfer_requests')
-            ->where('company_id', $company->id)->value('accepted_at'));
+        // The one-time token and temporary previous-owner linkage are erased after acceptance.
+        $this->assertDatabaseMissing('company_ownership_transfer_requests', ['id' => $transferRequest->id]);
 
         $this->actingAs($owner)->delete(route('account.destroy'), [
             'current_password' => 'password',
