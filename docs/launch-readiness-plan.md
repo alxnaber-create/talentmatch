@@ -10,7 +10,7 @@ Ce document transforme les recommandations de la revue produit en critères de r
 - [x] Afficher la couverture de la scorecard et avertir lorsque des critères non vérifiables sont exclus du calcul.
 - [ ] Effectuer une revue exhaustive de toutes les références de marque dans le dépôt, les e-mails, les traductions, les métadonnées et les textes légaux.
 - [x] Ajouter l'infrastructure de locale FR/EN/DE/ES, la préférence de langue, le sélecteur global et traduire la page d'accueil ainsi que les formulaires d'authentification.
-- [ ] Traduire les espaces candidat, recruteur et administration, les notifications, les e-mails et les textes d'erreur ; faire valider les traductions des textes juridiques par un traducteur/conseil compétent. La page d'accueil, l'authentification, les tableaux de bord candidat/recruteur/administration ainsi que les écrans candidat de suivi des candidatures, de gestion du CV et d'évaluation linguistique disposent désormais d'une première couverture FR/EN/DE/ES. Les autres vues métier (notamment offres et facturation), e-mails, notifications, messages de validation et textes juridiques doivent encore être traduits et relus.
+- [ ] Traduire les espaces candidat, recruteur et administration, les notifications, les e-mails et les textes d'erreur ; faire valider les traductions des textes juridiques par un traducteur/conseil compétent. La page d'accueil, l'authentification, les tableaux de bord candidat/recruteur/administration, les écrans candidat de suivi des candidatures, de gestion du CV et d'évaluation linguistique, ainsi que les écrans recruteur de gestion des offres, des critères de matching et des candidatures reçues disposent désormais d'une première couverture FR/EN/DE/ES. La facturation, les autres vues métier, les e-mails, notifications, messages de validation et textes juridiques doivent encore être traduits et relus.
 - [ ] Tester tous les parcours d'inscription, vérification e-mail, connexion, candidature, retrait, partage CV, suppression, transfert de propriété, fermeture d'entreprise et facturation.
 - [ ] Effectuer une revue sécurité indépendante des contrôles d'accès, de l'isolation multi-tenant, des téléchargements de fichiers, des sessions, des validations, des journaux et des dépendances. Une première passe du code renforce déjà les contrôles de profil candidat, les accès CV/audio, les chemins privés, les suppressions de fichiers et les cookies de session ; la revue indépendante reste à faire.
 - [ ] Vérifier que les fichiers privés et les sauvegardes ne sont jamais exposés depuis le webroot et que les sauvegardes disposent d'une durée d'expiration documentée.
@@ -21,7 +21,7 @@ Ce document transforme les recommandations de la revue produit en critères de r
 
 - [ ] Harmoniser toutes les vues sur un design system partagé : couleurs, typographie, espacements, états, tableaux, formulaires, navigation et composants.
 - [ ] Auditer l'accessibilité WCAG 2.2 AA : clavier, focus, contrastes, labels, erreurs, lecteurs d'écran, zoom et mobile.
-- [ ] Ajouter des filtres et vues de traitement recruteur (statut, offre, évaluation) et vérifier que chaque action est compréhensible et journalisée.
+- [x] Ajouter des filtres et vues de traitement recruteur (statut, offre, évaluation). Vérifier que chaque action est compréhensible et journalisée reste à poursuivre pendant la recette.
 - [ ] Tester la pertinence du matching sur un jeu de candidatures représentatif, documenter les pondérations et surveiller les biais. Les critères non vérifiés doivent rester visibles et ne pas entraîner une exclusion automatique.
 - [ ] Valider les quiz et évaluations linguistiques avec des spécialistes, y compris les langues, la difficulté, la durée, la notation et les aménagements raisonnables.
 - [ ] Mettre en place les e-mails transactionnels de production, la délivrabilité, le traitement des échecs et le contrôle des liens signés.
@@ -56,4 +56,4 @@ L'hébergement O2switch n'est pas encore souscrit. Aucune configuration de produ
 
 ## État de cette livraison
 
-Cette branche contient la première vague de corrections d'interface, de marque et de découverte d'offres. Les cases non cochées restent des tâches à réaliser ou des validations externes. Ne pas fusionner automatiquement : attendre les tests et la revue du diff.
+Cette branche contient la première vague de corrections d'interface, de marque et de découverte d'offres, ainsi qu'une première traduction complète des parcours recruteur de gestion des offres et des candidatures. Les cases non cochées restent des tâches à réaliser ou des validations externes. Ne pas fusionner automatiquement : attendre les tests et la revue du diff.
