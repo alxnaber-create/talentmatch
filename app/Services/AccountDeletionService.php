@@ -158,13 +158,37 @@ class AccountDeletionService
             }
 
             try {
-                $privateDisk = app(PrivateLocalStorage::class);
-                if (!$privateDisk->isPrivateDisk($disk)) {
-                    $failures[] = 'Un fichier référencé sur un disque non privé nécessite une vérification manuelle.';
+                $diskConfig = config("filesystems.disks.{$disk}");
+                $normalizedPath = str_replace('\\\\', '/', $path);
+                if (
+                    !is_array($diskConfig)
+                    || ($diskConfig['driver'] ?? null) !== 'local'
+                    || !is_string($diskConfig['root'] ?? null)
+                    || $normalizedPath === ''
+                    || str_starts_with($normalizedPath, '/')
+                    || str_contains($normalizedPath, "\\0")
+                    || in_array('..', explode('/', $normalizedPath), true)
+                ) {
+                    $failures[] = 'Un chemin de fichier non local ou non sûr nécessite une vérification manuelle.';
                     continue;
                 }
-                if (Storage::disk($disk)->exists($path) && !Storage::disk($disk)->delete($path)) {
-                    $failures[] = 'La suppression d’un fichier privé a échoué.';
+
+                $storage = Storage::disk($disk);
+                if ($storage->exists($normalizedPath)) {
+                    $absolutePath = $storage->path($normalizedPath);
+                    $resolvedRoot = realpath($diskConfig['root']);
+                    $resolvedFile = realpath($absolutePath);
+                    if (
+                        $resolvedRoot === false
+                        || $resolvedFile === false
+                        || !str_starts_with($resolvedFile, rtrim($resolvedRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR)
+                    ) {
+                        $failures[] = 'Un chemin de fichier sort du stockage autorisé et nécessite une vérification manuelle.';
+                        continue;
+                    }
+                    if (!$storage->delete($normalizedPath)) {
+                        $failures[] = 'La suppression d’un fichier local a échoué.';
+                    }
                 }
             } catch (Throwable $exception) {
                 report($exception);
