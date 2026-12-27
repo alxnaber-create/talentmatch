@@ -19,7 +19,7 @@
         <div style="padding:18px 0;border-top:1px solid #e4e8f0">
             <div style="display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap">
                 <div><h2>{{ $application->candidateProfile?->public_id ?? __('recruiter.candidate') }}</h2><p class="muted">{{ $application->jobOffer?->title }} · {{ $application->candidateProfile?->native_language ? strtoupper($application->candidateProfile->native_language) : '' }}</p></div>
-                <strong>{{ ['submitted'=>__('recruiter.new'),'under_review'=>__('recruiter.in_review'),'shortlisted'=>__('recruiter.shortlisted'),'rejected'=>__('recruiter.refused'),'hired'=>__('recruiter.hired'),'withdrawn'=>__('candidate.withdrawn')][$application->status] ?? $application->status }}</strong>
+                <strong>{{ ['submitted'=>__('recruiter.new'),'under_review'=>__('recruiter.in_review'),'shortlisted'=>__('recruiter.shortlisted'),'rejected'=>__('recruiter.refused'),'hired'=>__('recruiter.hired'),'withdrawn'=>__('recruiter.withdrawn')][$application->status] ?? $application->status }}</strong>
             </div>
             @if($application->candidateProfile)
                 @if(! $application->withdrawn_at && $application->status !== 'withdrawn' && $application->cvPublications?->isNotEmpty())
