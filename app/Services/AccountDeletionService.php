@@ -159,7 +159,7 @@ class AccountDeletionService
 
             try {
                 $diskConfig = config("filesystems.disks.{$disk}");
-                $normalizedPath = str_replace('\\\\', '/', $path);
+                $normalizedPath = str_replace(chr(92), '/', $path);
                 if (
                     !is_array($diskConfig)
                     || ($diskConfig['driver'] ?? null) !== 'local'
@@ -167,7 +167,7 @@ class AccountDeletionService
                     || $normalizedPath === ''
                     || str_starts_with($normalizedPath, '/')
                     || str_contains($normalizedPath, "\\0")
-                    || in_array('..', explode('/', $normalizedPath), true)
+                    || count(array_intersect(['.', '..'], explode('/', $normalizedPath))) > 0
                 ) {
                     $failures[] = 'Un chemin de fichier non local ou non sûr nécessite une vérification manuelle.';
                     continue;
