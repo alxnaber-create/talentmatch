@@ -127,4 +127,9 @@ return [
     'save' => 'Speichern',
     'withdrawn_notice' => 'Auf Wunsch des Kandidaten anonymisierte Bewerbung. Der Bewerbungsverlauf bleibt ohne Verknüpfung zum Profil und ohne Zugriff auf Dokumente erhalten.',
     'no_applications_received' => 'Noch keine Bewerbungen eingegangen.',
+    'draft' => 'Entwurf',
+    'pending_review' => 'Prüfung ausstehend',
+    'published' => 'Veröffentlicht',
+    'paused' => 'Pausiert',
+    'closed' => 'Geschlossen',
 ];
