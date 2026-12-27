@@ -30,6 +30,7 @@ class AccountDeletionTest extends TestCase
     public function test_candidate_deletion_anonymizes_application_and_removes_private_files_and_cv_grants(): void
     {
         Storage::fake('local');
+        Storage::fake('public');
         config(['talentmatch.private_cv_disk' => 'local']);
 
         $candidate = $this->user('Candidate Person', 'candidate-delete@example.test', 'candidate');
@@ -77,6 +78,15 @@ class AccountDeletionTest extends TestCase
             'anonymized_disk' => 'local', 'anonymized_path' => $anonymized,
             'original_filename' => 'cv.docx', 'mime_type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
             'size_bytes' => 8, 'processing_status' => 'approved',
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $legacyPublicPath = 'candidate-cvs/'.$profile->id.'/legacy-public.pdf';
+        Storage::disk('public')->put($legacyPublicPath, 'legacy public file');
+        DB::table('candidate_documents')->insert([
+            'candidate_profile_id' => $profile->id, 'document_type' => 'cv',
+            'original_disk' => 'public', 'original_path' => $legacyPublicPath,
+            'original_filename' => 'legacy.pdf', 'mime_type' => 'application/pdf',
+            'size_bytes' => 18, 'processing_status' => 'review_required',
             'created_at' => now(), 'updated_at' => now(),
         ]);
         DB::table('candidate_cv_publications')->insert([
@@ -132,6 +142,7 @@ class AccountDeletionTest extends TestCase
         Storage::disk('local')->assertMissing($original);
         Storage::disk('local')->assertMissing($anonymized);
         Storage::disk('local')->assertMissing($audio);
+        Storage::disk('public')->assertMissing($legacyPublicPath);
     }
 
     public function test_recruiter_must_transfer_company_ownership_before_deletion(): void
