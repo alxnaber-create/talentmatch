@@ -35,8 +35,7 @@ class DocxAnonymizedDraftGenerator
         }
 
         $diskName = config('talentmatch.private_cv_disk', 'local');
-        if ($diskName === 'public' || config("filesystems.disks.{$diskName}.visibility") === 'public'
-            || config("filesystems.disks.{$diskName}.driver") !== 'local') {
+        if (!app(\App\Services\PrivateLocalStorage::class)->isPrivateDisk($diskName)) {
             throw new RuntimeException('CV draft disk must be private and local.');
         }
 
