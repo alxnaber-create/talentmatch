@@ -121,9 +121,7 @@ class AccountDeletionTest extends TestCase
         $this->assertDatabaseMissing('candidate_identities', ['candidate_profile_id' => $profile->id]);
         $this->assertDatabaseMissing('candidate_documents', ['id' => $documentId]);
         $this->assertDatabaseMissing('candidate_cv_publications', ['candidate_document_id' => $documentId]);
-        $this->assertDatabaseHas('candidate_cv_access_grants', [
-            'application_id' => $applicationId, 'candidate_document_id' => null,
-        ]);
+        $this->assertDatabaseMissing('candidate_cv_access_grants', ['application_id' => $applicationId]);
         $this->assertDatabaseHas('application_events', [
             'application_id' => $applicationId, 'actor_user_id' => null, 'note' => null, 'metadata' => null,
         ]);
