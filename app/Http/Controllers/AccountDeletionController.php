@@ -86,7 +86,12 @@ class AccountDeletionController extends Controller
                 ->where('status', 'active')->where('user_id', '!=', $request->user()->id)->exists();
             abort_if($otherActiveMembers, 409, 'Transférez la propriété à un membre actif avant de fermer cette entreprise.');
 
-            $subscription = $item->subscription;
+            // Lock the billing row so a concurrent webhook cannot change the
+            // subscription state while company closure is being committed.
+            $subscription = DB::table('company_subscriptions')
+                ->where('company_id', $item->id)
+                ->lockForUpdate()
+                ->first();
             abort_if($subscription && in_array($subscription->status, ['active', 'trialing', 'past_due', 'unpaid', 'incomplete', 'paused'], true), 409,
                 'Annulez d’abord l’abonnement dans le portail de facturation et attendez la confirmation Stripe avant de fermer l’entreprise.');
 
