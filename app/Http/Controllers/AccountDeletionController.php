@@ -85,11 +85,9 @@ class AccountDeletionController extends Controller
             abort_if($subscription && in_array($subscription->status, ['active', 'trialing', 'past_due'], true), 409,
                 'Annulez d’abord l’abonnement dans le portail de facturation et attendez la confirmation Stripe avant de fermer l’entreprise.');
 
-            $platformAdmin = User::query()->where('account_type', 'admin')->where('status', 'active')
-                ->where('id', '!=', $request->user()->id)->orderBy('id')->first();
-            abort_unless($platformAdmin, 409, 'La fermeture nécessite un compte administrateur actif. Contactez le support Linktence.');
-
-            $item->update(['status' => 'closed', 'created_by' => $platformAdmin->id]);
+            // Keep the former owner as a pseudonymized tombstone to preserve the
+            // immutable creator foreign key without retaining their identity.
+            $item->update(['status' => 'closed']);
             DB::table('job_offers')->where('company_id', $item->id)->update(['status' => 'closed', 'updated_at' => now()]);
             DB::table('candidate_cv_access_grants')->where('company_id', $item->id)->whereNull('revoked_at')
                 ->update(['revoked_at' => now(), 'updated_at' => now()]);
