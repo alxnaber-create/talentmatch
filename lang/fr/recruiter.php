@@ -166,4 +166,11 @@ return [
     'yearly' => 'Annuelle (2 mois offerts)',
     'choose' => 'Choisir',
     'billing_footer' => 'Les candidats ne paient jamais. Les données de l’entreprise et les candidatures ne sont pas supprimées en cas de changement de formule ; seules les créations dépassant les quotas sont bloquées.',
+    'free' => 'Gratuit',
+    'trialing' => 'Période d’essai',
+    'active' => 'Actif',
+    'past_due' => 'Paiement en retard',
+    'canceled' => 'Résilié',
+    'incomplete' => 'Incomplet',
+    'unpaid' => 'Impayé',
 ];
