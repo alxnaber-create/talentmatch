@@ -115,8 +115,8 @@ class AccountDeletionTest extends TestCase
             'current_password' => 'password',
         ])->assertRedirect(route('home'));
 
-        $this->assertDatabaseHas('users', ['id' => $candidate->id, 'status' => 'deleted', 'name' => 'Compte supprimé']);
-        $this->assertDatabaseHas('applications', ['id' => $applicationId, 'candidate_profile_id' => $profile->id, 'status' => 'under_review']);
+        $this->assertDatabaseMissing('users', ['id' => $candidate->id]);
+        $this->assertDatabaseHas('applications', ['id' => $applicationId, 'candidate_profile_id' => null, 'status' => 'under_review']);
         $this->assertDatabaseHas('candidate_profiles', [
             'id' => $profile->id, 'headline' => null, 'summary' => null,
             'city' => null, 'visibility' => 'private',
@@ -131,9 +131,9 @@ class AccountDeletionTest extends TestCase
             'application_id' => $applicationId, 'actor_user_id' => null, 'note' => null, 'metadata' => null,
         ]);
         $this->assertDatabaseHas('privacy_consents', [
-            'candidate_profile_id' => $profile->id, 'capture_ip_hash' => null, 'policy_text' => null,
+            'candidate_profile_id' => null, 'capture_ip_hash' => null, 'policy_text' => null,
         ]);
-        $this->assertDatabaseHas('account_deletion_records', ['user_id' => $candidate->id, 'status' => 'completed']);
+        $this->assertDatabaseHas('account_deletion_records', ['user_id' => null, 'account_type' => 'candidate', 'status' => 'completed']);
         Storage::disk('local')->assertMissing($original);
         Storage::disk('local')->assertMissing($anonymized);
         Storage::disk('local')->assertMissing($audio);
