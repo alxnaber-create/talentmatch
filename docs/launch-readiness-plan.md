@@ -41,7 +41,7 @@ Ce document transforme les recommandations de la revue produit en critères de r
 
 Le lancement public ne doit pas être considéré comme prêt tant que les points P0 liés à la sécurité, à la confidentialité, aux parcours critiques et à l'infrastructure ne sont pas validés. La réussite de CI ne constitue ni un audit de sécurité ni une validation juridique.
 
-La conservation des preuves de consentement est configurée à 365 jours, mais la purge automatique reste désactivée. Ne pas l'activer sans approbation formelle du responsable du traitement et documentation de la nécessité de cette durée.
+La configuration actuelle indique une durée de conservation des preuves de consentement de 365 jours et laisse la purge automatique désactivée. Cette durée doit encore être confirmée explicitement au regard de la décision finale du responsable du traitement et validée juridiquement ; ne pas activer la purge avant cette validation.
 
 L'hébergement O2switch n'est pas encore souscrit. Aucune configuration de production, aucun secret réel et aucune donnée personnelle de production ne doivent être ajoutés au dépôt.
 
