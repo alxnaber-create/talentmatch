@@ -149,6 +149,8 @@ class CompanyBillingTest extends TestCase
                 'object' => [
                     'id' => 'sub_test_123',
                     'customer' => 'cus_test_123',
+                    'customer_email' => 'candidate-private@example.test',
+                    'customer_address' => ['line1' => 'Private Street 12', 'city' => 'Sofia'],
                     'status' => 'trialing',
                     'metadata' => [
                         'company_id' => (string) $company->id,
@@ -180,6 +182,11 @@ class CompanyBillingTest extends TestCase
         $this->assertDatabaseHas('stripe_webhook_events', [
             'stripe_event_id' => 'evt_subscription_created_123',
         ]);
+        $storedEvent = \App\Models\StripeWebhookEvent::where('stripe_event_id', 'evt_subscription_created_123')->firstOrFail();
+        $this->assertSame('sub_test_123', $storedEvent->payload['object_id']);
+        $this->assertArrayNotHasKey('customer_email', $storedEvent->payload);
+        $this->assertArrayNotHasKey('customer_address', $storedEvent->payload);
+        $this->assertStringNotContainsString('candidate-private@example.test', json_encode($storedEvent->payload));
 
         $this->call('POST', '/stripe/webhook', [], [], [], $server, $body)->assertOk();
         $this->assertSame(1, CompanySubscription::where('company_id', $company->id)->count());
