@@ -10,9 +10,9 @@ return [
     */
     'admin_emails' => array_values(array_filter(array_map(
         'trim',
-        explode(',', (string) env('LINKTENCE_ADMIN_EMAILS', ''))
+        explode(',', (string) env('LINKTENCE_ADMIN_EMAILS', env('TALENTMATCH_ADMIN_EMAILS', '')))
     ))),
-    'private_cv_disk' => env('LINKTENCE_PRIVATE_CV_DISK', 'local'),
+    'private_cv_disk' => env('LINKTENCE_PRIVATE_CV_DISK', env('TALENTMATCH_PRIVATE_CV_DISK', 'local')),
 
     'billing' => [
         'trial_days' => 14,
