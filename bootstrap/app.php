@@ -13,7 +13,7 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
-    ->withMiddleware(function (Middleware $middleware): void {
+    ->withMiddleware(function (Middleware $middleware): void {\n        $middleware->web(append: [SetLocale::class]);
         $middleware->alias([
             'tm.admin' => EnsureTalentMatchAdmin::class,
             'account.active' => EnsureActiveAccount::class,
