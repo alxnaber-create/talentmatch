@@ -127,4 +127,9 @@ return [
     'save' => 'Enregistrer',
     'withdrawn_notice' => 'Candidature anonymisée à la demande du candidat. L’historique de recrutement est conservé sans lien vers son profil et sans accès à ses documents.',
     'no_applications_received' => 'Aucune candidature reçue pour le moment.',
+    'draft' => 'Brouillon',
+    'pending_review' => 'En attente de validation',
+    'published' => 'Publiée',
+    'paused' => 'Suspendue',
+    'closed' => 'Clôturée',
 ];
