@@ -17,7 +17,7 @@ class AccountDeletionService
             $lockedUser = User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
             abort_unless($lockedUser->status === 'active', 409, 'Ce compte est déjà en cours de suppression ou indisponible.');
 
-            $ownedCompanies = DB::table('companies')->where('created_by', $lockedUser->id)->exists();
+            $ownedCompanies = DB::table('companies')->where('created_by', $lockedUser->id)->where('status', '!=', 'closed')->exists();
             abort_if($ownedCompanies, 409, 'Transférez la propriété ou fermez chaque entreprise avant de supprimer ce compte.');
 
             $files = [];
