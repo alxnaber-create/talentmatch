@@ -39,8 +39,8 @@ class RecruiterTeamController extends Controller
     private function sendInvitation(CompanyInvitation $invitation, string $token): void
     {
         $url = $this->invitationUrl($token);
-        Mail::raw("Vous êtes invité à rejoindre l’équipe {$invitation->company->name} sur TalentMatch. Connectez-vous avec cette adresse e-mail puis acceptez l’invitation : {$url}\n\nCe lien expire dans 7 jours.", function ($message) use ($invitation) {
-            $message->to($invitation->email)->subject('Invitation à rejoindre ' . $invitation->company->name . ' sur TalentMatch');
+        Mail::raw("Vous êtes invité à rejoindre l’équipe {$invitation->company->name} sur Linktence. Connectez-vous avec cette adresse e-mail puis acceptez l’invitation : {$url}\n\nCe lien expire dans 7 jours.", function ($message) use ($invitation) {
+            $message->to($invitation->email)->subject('Invitation à rejoindre ' . $invitation->company->name . ' sur Linktence');
         });
     }
 
