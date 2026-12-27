@@ -12,8 +12,8 @@
     @forelse($offers as $offer)
         <div style="padding:18px 0;border-top:1px solid #e4e8f0">
             <div style="display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap">
-                <div><h2>{{ $offer->title }}</h2><p class="muted">{{ $offer->city ?: __('recruiter.location_unspecified') }} · {{ ['permanent'=>'CDI','fixed_term'=>'CDD','temporary'=>'Intérim','internship'=>'Stage','freelance'=>'Freelance'][$offer->contract_type] ?? __('recruiter.contract_unspecified') }}</p></div>
-                <span class="pill">{{ ['draft'=>__('candidate.draft'),'pending_review'=>__('recruiter.pending_review'),'published'=>__('recruiter.published'),'paused'=>__('recruiter.paused'),'closed'=>__('recruiter.closed'),'rejected'=>__('recruiter.refused')][$offer->status] ?? $offer->status }}</span>
+                <div><h2>{{ $offer->title }}</h2><p class="muted">{{ $offer->city ?: __('recruiter.location_unspecified') }} · {{ __('recruiter.'.$offer->contract_type) ?: __('recruiter.contract_unspecified') }}</p></div>
+                <span class="pill">{{ ['draft'=>__('recruiter.draft'),'pending_review'=>__('recruiter.pending_review'),'published'=>__('recruiter.published'),'paused'=>__('recruiter.paused'),'closed'=>__('recruiter.closed'),'rejected'=>__('recruiter.refused')][$offer->status] ?? $offer->status }}</span>
             </div>
             <p class="muted">{{ __('recruiter.created_on') }} {{ $offer->created_at->format('d/m/Y') }} · {{ __('recruiter.expires_on') }} {{ $offer->expires_at?->format('d/m/Y') ?? __('recruiter.not_defined') }}</p>
             @if($offer->status === 'rejected')<p>{{ __('recruiter.rejected_notice') }}</p>@endif
