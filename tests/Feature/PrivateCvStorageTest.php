@@ -7,6 +7,8 @@ use App\Models\CandidateProfile;
 use App\Models\User;
 use App\Services\CvProcessing\LocalCvTextExtractor;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 use ZipArchive;
@@ -59,6 +61,39 @@ class PrivateCvStorageTest extends TestCase
         $this->actingAs($user)
             ->get(route('candidate.documents.download', $document->id))
             ->assertNotFound();
+    }
+
+    public function test_cv_upload_rejects_a_public_disk_configuration(): void
+    {
+        Storage::fake('public');
+        config(['talentmatch.private_cv_disk' => 'public']);
+        [$user] = $this->candidate();
+
+        $this->actingAs($user)
+            ->post(route('candidate.documents.store'), [
+                'cv' => UploadedFile::fake()->create('cv.pdf', 100, 'application/pdf'),
+            ])
+            ->assertStatus(500);
+
+        $this->assertDatabaseCount('candidate_documents', 0);
+    }
+
+    public function test_private_storage_helper_rejects_a_root_inside_public_storage(): void
+    {
+        $root = storage_path('app/public/linktence-private-test');
+        File::ensureDirectoryExists($root);
+        config([
+            'filesystems.disks.exposed_test' => [
+                'driver' => 'local',
+                'root' => $root,
+                'serve' => false,
+                'throw' => false,
+            ],
+        ]);
+
+        $this->assertFalse(app(\App\Services\PrivateLocalStorage::class)->isPrivateDisk('exposed_test'));
+
+        File::deleteDirectory($root);
     }
 
     public function test_docx_extractor_rejects_oversized_xml_before_decompression(): void
