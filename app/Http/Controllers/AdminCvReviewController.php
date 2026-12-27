@@ -19,16 +19,8 @@ class AdminCvReviewController extends Controller
     private function assertPrivateDraftStorage(CandidateDocument $item): void
     {
         $disk = config('talentmatch.private_cv_disk', 'local');
-        abort_unless(
-            $disk !== 'public'
-            && $item->anonymized_disk === $disk
-            && config("filesystems.disks.{$disk}.driver") === 'local'
-            && config("filesystems.disks.{$disk}.visibility") !== 'public',
-            422,
-            'Le brouillon doit rester sur le stockage local privé.'
-        );
-        abort_unless(Storage::disk($disk)->exists($item->anonymized_path), 422, 'Le brouillon anonymisé est introuvable.');
-        abort_unless(Storage::disk($disk)->getVisibility($item->anonymized_path) !== 'public', 422, 'Le brouillon ne peut pas être public.');
+        abort_unless($item->anonymized_disk === $disk, 422, 'Le brouillon doit rester sur le stockage privé configuré.');
+        app(\App\Services\PrivateLocalStorage::class)->assertFile($disk, $item->anonymized_path, 422);
     }
 
     public function index(): View
