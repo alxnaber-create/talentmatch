@@ -15,6 +15,11 @@ return [
     ))),
     'private_cv_disk' => env('LINKTENCE_PRIVATE_CV_DISK', env('TALENTMATCH_PRIVATE_CV_DISK', 'local')),
 
+    // Set only after the data controller approves a concrete retention period.
+    'consent_evidence_retention_days' => env('LINKTENCE_CONSENT_EVIDENCE_RETENTION_DAYS') !== null
+        ? (int) env('LINKTENCE_CONSENT_EVIDENCE_RETENTION_DAYS')
+        : null,
+
     'billing' => [
         'trial_days' => 14,
         'plans' => [
