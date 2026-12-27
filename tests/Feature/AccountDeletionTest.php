@@ -163,7 +163,7 @@ class AccountDeletionTest extends TestCase
         ]);
 
         $this->actingAs($owner)->post(route('account.company.transfer', $company->id), [
-            'successor_user_id' => $successor->id,
+            'successor_user_id' => $successor->id, 'current_password' => 'password',
         ])->assertRedirect();
 
         $this->assertDatabaseHas('companies', ['id' => $company->id, 'created_by' => $successor->id]);
@@ -191,7 +191,7 @@ class AccountDeletionTest extends TestCase
             'role' => 'owner', 'status' => 'active',
         ]);
 
-        $this->actingAs($owner)->post(route('account.company.close', $company->id))->assertRedirect();
+        $this->actingAs($owner)->post(route('account.company.close', $company->id), ['current_password' => 'password'])->assertRedirect();
         $this->assertDatabaseHas('companies', ['id' => $company->id, 'status' => 'closed', 'created_by' => $owner->id]);
 
         $this->actingAs($owner)->delete(route('account.destroy'), [
