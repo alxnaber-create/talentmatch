@@ -16,6 +16,20 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AdminCvReviewController extends Controller
 {
+    private function assertPrivateDraftStorage(CandidateDocument $item): void
+    {
+        $disk = config('talentmatch.private_cv_disk', 'local');
+        abort_unless(
+            $disk !== 'public'
+            && $item->anonymized_disk === $disk
+            && config("filesystems.disks.{$disk}.driver") === 'local'
+            && config("filesystems.disks.{$disk}.visibility") !== 'public',
+            422,
+            'Le brouillon doit rester sur le stockage local privé.'
+        );
+        abort_unless(Storage::disk($disk)->getVisibility($item->anonymized_path) !== 'public', 422, 'Le brouillon ne peut pas être public.');
+    }
+
     public function index(): View
     {
         $documents = CandidateDocument::query()
@@ -107,6 +121,7 @@ class AdminCvReviewController extends Controller
     {
         $item = CandidateDocument::findOrFail($document);
         abort_unless($item->document_type === 'cv' && $item->anonymized_disk && $item->anonymized_path, 404);
+        $this->assertPrivateDraftStorage($item);
         abort_unless(Storage::disk($item->anonymized_disk)->exists($item->anonymized_path), 404);
 
         DB::table('audit_logs')->insert([
@@ -134,8 +149,9 @@ class AdminCvReviewController extends Controller
         DB::transaction(function () use ($request, $document, $data) {
             $item = CandidateDocument::whereKey($document)->lockForUpdate()->firstOrFail();
             abort_unless($item->document_type === 'cv' && $item->processing_status === 'approved', 422, 'Le CV doit être approuvé avant publication.');
-            abort_unless($item->anonymized_disk && $item->anonymized_path && Storage::disk($item->anonymized_disk)->exists($item->anonymized_path), 422, 'Le brouillon approuvé est introuvable.');
-            abort_if(Storage::disk($item->anonymized_disk)->getVisibility($item->anonymized_path) === 'public', 422, 'Le document doit rester privé.');
+            abort_unless($item->anonymized_disk && $item->anonymized_path, 422, 'Le brouillon approuvé est introuvable.');
+            $this->assertPrivateDraftStorage($item);
+            abort_unless(Storage::disk($item->anonymized_disk)->exists($item->anonymized_path), 422, 'Le brouillon approuvé est introuvable.');
 
             $application = Application::with('jobOffer')->whereKey($data['application_id'])->lockForUpdate()->firstOrFail();
             abort_unless($application->candidate_profile_id === $item->candidate_profile_id, 422, 'Cette candidature ne correspond pas au candidat du CV.');
@@ -171,8 +187,8 @@ class AdminCvReviewController extends Controller
 
             if ($data['decision'] === 'approved') {
                 abort_unless($item->anonymized_disk && $item->anonymized_path, 422, 'Aucun brouillon anonymisé n’est disponible.');
+                $this->assertPrivateDraftStorage($item);
                 abort_unless(Storage::disk($item->anonymized_disk)->exists($item->anonymized_path), 422, 'Le brouillon est introuvable.');
-                abort_if(Storage::disk($item->anonymized_disk)->getVisibility($item->anonymized_path) === 'public', 422, 'Le brouillon ne peut pas être public.');
             }
 
             $previous = $item->processing_status;
