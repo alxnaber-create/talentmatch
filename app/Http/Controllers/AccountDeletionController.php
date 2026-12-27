@@ -39,6 +39,7 @@ class AccountDeletionController extends Controller
         ]);
 
         $companyItem = Company::query()->whereKey($company)->where('created_by', $request->user()->id)->firstOrFail();
+        abort_if($companyItem->status === 'closed', 409, 'Une entreprise fermée ne peut pas être transférée.');
         $successor = User::query()->whereKey($data['successor_user_id'])
             ->where('account_type', 'recruiter')->where('status', 'active')
             ->whereNotNull('email_verified_at')->firstOrFail();
@@ -103,6 +104,7 @@ class AccountDeletionController extends Controller
             abort_if(now()->greaterThanOrEqualTo($pending->expires_at), 410, 'Cette demande de transfert a expiré.');
 
             $item = Company::query()->whereKey($pending->company_id)->lockForUpdate()->firstOrFail();
+            abort_if($item->status === 'closed', 409, 'Une entreprise fermée ne peut pas être transférée.');
             abort_unless((int) $item->created_by === (int) $pending->from_user_id, 409, 'Le propriétaire de cette entreprise a changé depuis la demande.');
 
             $successor = User::query()->whereKey($request->user()->id)
@@ -188,6 +190,7 @@ class AccountDeletionController extends Controller
             DB::table('company_invitations')->where('company_id', $item->id)->whereNull('revoked_at')
                 ->update(['revoked_at' => now(), 'updated_at' => now()]);
             DB::table('company_members')->where('company_id', $item->id)->update(['status' => 'inactive', 'updated_at' => now()]);
+            DB::table('company_ownership_transfer_requests')->where('company_id', $item->id)->whereNull('accepted_at')->delete();
 
             DB::table('audit_logs')->insert([
                 'actor_user_id' => $request->user()->id,
