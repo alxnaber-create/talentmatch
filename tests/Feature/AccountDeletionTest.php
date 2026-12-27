@@ -361,6 +361,33 @@ class AccountDeletionTest extends TestCase
         Storage::disk('local')->assertMissing($path);
     }
 
+    public function test_fresh_processing_file_cleanup_lease_is_not_claimed_by_another_worker(): void
+    {
+        Storage::fake('local');
+        $path = 'candidate-cvs/legacy/fresh-lease.pdf';
+        Storage::disk('local')->put($path, 'private cv');
+
+        $recordId = DB::table('account_deletion_records')->insertGetId([
+            'user_id' => null,
+            'account_type' => 'candidate',
+            'status' => 'processing',
+            'file_paths' => json_encode([['disk' => 'local', 'path' => $path]]),
+            'processing_token' => (string) \Illuminate\Support\Str::uuid(),
+            'processing_started_at' => now(),
+            'requested_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $completed = app(\App\Services\AccountDeletionService::class)->retryPending();
+
+        $this->assertSame(0, $completed);
+        $this->assertDatabaseHas('account_deletion_records', [
+            'id' => $recordId, 'status' => 'processing',
+        ]);
+        Storage::disk('local')->assertExists($path);
+    }
+
     public function test_stale_processing_file_cleanup_is_reclaimed_and_completed(): void
     {
         Storage::fake('local');
