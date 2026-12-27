@@ -243,7 +243,7 @@ class AccountDeletionTest extends TestCase
 
         $sentMail = Mail::sent(CompanyOwnershipTransferRequested::class);
         $this->assertCount(1, $sentMail);
-        $this->assertSame('de', $sentMail->first()->locale);
+        $this->assertSame('de', $sentMail->first()->recipientLocale);
         $this->assertSame('Bestätigung der Unternehmensübertragung - Transfer Co', $sentMail->first()->envelope()->subject);
         $confirmationUrl = $sentMail->first()->confirmationUrl;
 
