@@ -456,7 +456,7 @@ class AccountDeletionTest extends TestCase
         ]);
 
         try {
-            $completed = app(\\App\\Services\\AccountDeletionService::class)->retryPending();
+            $completed = app(\App\Services\AccountDeletionService::class)->retryPending();
             $this->assertSame(0, $completed);
             $this->assertDatabaseHas('account_deletion_records', ['id' => $recordId, 'status' => 'pending']);
             $this->assertFileExists($outside);
