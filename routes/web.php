@@ -26,7 +26,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'welcome')->name('home');
 
-Route::get('/langue/{locale}', function (Request $request, string $locale) {
+Route::post('/langue/{locale}', function (Request $request, string $locale) {
     abort_unless(in_array($locale, ['fr', 'en', 'de', 'es'], true), 404);
 
     $request->session()->put('locale', $locale);
