@@ -27,6 +27,7 @@ class AccountDeletionController extends Controller
     public function transferOwnership(Request $request, int $company): RedirectResponse
     {
         $data = $request->validate([
+            'current_password' => ['required', 'current_password'],
             'successor_user_id' => ['required', 'integer', 'different:'.(string) $request->user()->id],
         ]);
 
@@ -72,6 +73,7 @@ class AccountDeletionController extends Controller
 
     public function closeCompany(Request $request, int $company): RedirectResponse
     {
+        $request->validate(['current_password' => ['required', 'current_password']]);
         DB::transaction(function () use ($request, $company) {
             $item = Company::query()->whereKey($company)->lockForUpdate()->firstOrFail();
             abort_unless((int) $item->created_by === (int) $request->user()->id, 403);
