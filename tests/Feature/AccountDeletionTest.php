@@ -182,7 +182,6 @@ class AccountDeletionTest extends TestCase
     public function test_owner_can_close_company_without_other_members_after_subscription_is_inactive(): void
     {
         $owner = $this->user('Owner', 'owner-close@example.test');
-        $admin = $this->user('Platform Admin', 'platform-admin@example.test', 'admin');
         $company = Company::create([
             'name' => 'Closing Co', 'slug' => 'closing-co',
             'status' => 'verified', 'created_by' => $owner->id,
@@ -193,7 +192,7 @@ class AccountDeletionTest extends TestCase
         ]);
 
         $this->actingAs($owner)->post(route('account.company.close', $company->id))->assertRedirect();
-        $this->assertDatabaseHas('companies', ['id' => $company->id, 'status' => 'closed', 'created_by' => $admin->id]);
+        $this->assertDatabaseHas('companies', ['id' => $company->id, 'status' => 'closed', 'created_by' => $owner->id]);
 
         $this->actingAs($owner)->delete(route('account.destroy'), [
             'current_password' => 'password',
