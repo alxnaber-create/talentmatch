@@ -17,7 +17,7 @@ class AccountDeletionController extends Controller
     {
         $user = $request->user();
         $companies = Company::query()
-            ->where('created_by', $user->id)
+            ->where('created_by', $user->id)->where('status', '!=', 'closed')
             ->with(['members' => fn ($query) => $query->where('status', 'active')->with('user'), 'subscription'])
             ->get();
 
@@ -114,7 +114,7 @@ class AccountDeletionController extends Controller
     public function destroy(Request $request, AccountDeletionService $deletions): RedirectResponse
     {
         $request->validate(['current_password' => ['required', 'current_password']]);
-        abort_if(Company::query()->where('created_by', $request->user()->id)->exists(), 409,
+        abort_if(Company::query()->where('created_by', $request->user()->id)->where('status', '!=', 'closed')->exists(), 409,
             'Transférez ou fermez chaque entreprise dont vous êtes propriétaire avant de supprimer votre compte.');
 
         $recordId = $deletions->delete($request->user());
@@ -126,7 +126,7 @@ class AccountDeletionController extends Controller
         $record = DB::table('account_deletion_records')->where('id', $recordId)->first();
         if ($record && $record->status !== 'completed') {
             return redirect()->route('home')->with('status',
-                'Votre compte est désactivé et vos données de profil ont été anonymisées. La suppression de certains fichiers privés est en attente d’une nouvelle tentative technique.');
+                'Votre compte est désactivé et les données de profil ont été effacées ou anonymisées. La suppression de certains fichiers privés est en attente d’une nouvelle tentative technique.');
         }
 
         return redirect()->route('home')->with('status',
