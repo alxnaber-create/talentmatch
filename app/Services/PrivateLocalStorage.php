@@ -69,8 +69,9 @@ class PrivateLocalStorage
             $status
         );
 
-        $root = realpath(config("filesystems.disks.{$disk}.root"));
-        $file = realpath(Storage::disk($disk)->path($path));
+        $storage = Storage::disk($disk);
+        $root = realpath($storage->path(''));
+        $file = realpath($storage->path($path));
 
         abort_unless(
             $root !== false
