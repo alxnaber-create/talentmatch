@@ -274,4 +274,63 @@ class CompanyBillingTest extends TestCase
             'company_id' => $company->id,
         ]);
     }
+
+    public function test_older_subscription_webhook_cannot_overwrite_newer_billing_state(): void
+    {
+        $this->configureStripe();
+        [, $company] = $this->companyWithOwner('out-of-order-subscription-events');
+        $service = app(BillingService::class);
+
+        $base = [
+            'id' => 'sub_ordered_events',
+            'customer' => 'cus_ordered_events',
+            'metadata' => [
+                'company_id' => (string) $company->id,
+                'plan' => 'growth',
+                'billing_interval' => 'monthly',
+            ],
+            'items' => ['data' => [['price' => ['id' => 'price_growth_monthly']]]],
+        ];
+
+        $service->syncStripeSubscription($base + ['status' => 'active'], 200);
+        $service->syncStripeSubscription($base + ['status' => 'past_due'], 100);
+
+        $subscription = CompanySubscription::where('company_id', $company->id)->firstOrFail();
+        $this->assertSame('active', $subscription->status);
+        $this->assertSame(200, $subscription->metadata['stripe_event_created']);
+    }
+
+    public function test_older_invoice_payment_failure_cannot_downgrade_newer_active_subscription(): void
+    {
+        $this->configureStripe();
+        [, $company] = $this->companyWithOwner('out-of-order-invoice-events');
+        CompanySubscription::create([
+            'company_id' => $company->id,
+            'plan' => 'growth',
+            'billing_interval' => 'monthly',
+            'stripe_customer_id' => 'cus_invoice_order',
+            'stripe_subscription_id' => 'sub_invoice_order',
+            'stripe_price_id' => 'price_growth_monthly',
+            'status' => 'active',
+            'metadata' => ['stripe_event_created' => 200, 'stripe_status' => 'active'],
+        ]);
+
+        $timestamp = time();
+        $body = json_encode([
+            'id' => 'evt_old_invoice_failure',
+            'type' => 'invoice.payment_failed',
+            'created' => 100,
+            'data' => ['object' => ['subscription' => 'sub_invoice_order']],
+        ], JSON_THROW_ON_ERROR);
+        $signature = hash_hmac('sha256', $timestamp . '.' . $body, 'whsec_example');
+
+        $this->call('POST', '/stripe/webhook', [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_STRIPE_SIGNATURE' => 't=' . $timestamp . ',v1=' . $signature,
+        ], $body)->assertOk();
+
+        $subscription = CompanySubscription::where('company_id', $company->id)->firstOrFail();
+        $this->assertSame('active', $subscription->status);
+        $this->assertSame(200, $subscription->metadata['stripe_event_created']);
+    }
 }
