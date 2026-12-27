@@ -12,7 +12,7 @@
             <label>{{ $label }} <input type="file" name="{{ $field }}" accept="audio/*"></label>
             <p class="muted">{{ !empty(($assessment->audio_paths ?? [])[$field]) ? '{{ __('candidate.recording_received') }}' : '{{ __('candidate.no_recording') }}' }}</p>
         @endforeach
-        <h2>Dans votre langue maternelle ({{ strtoupper($assessment->native_language) }})</h2>
+        <h2>{{ __('candidate.native_section', ['language' => strtoupper($assessment->native_language)]) }}</h2>
         @foreach(['native_intro'=>__('candidate.professional_intro'),'native_scenario'=>__('candidate.scenario'),'native_argument'=>__('candidate.argumentation')] as $field=>$label)
             <label>{{ $label }} <input type="file" name="{{ $field }}" accept="audio/*"></label>
             <p class="muted">{{ !empty(($assessment->audio_paths ?? [])[$field]) ? 'Enregistrement reçu' : 'Aucun fichier transmis' }}</p>
