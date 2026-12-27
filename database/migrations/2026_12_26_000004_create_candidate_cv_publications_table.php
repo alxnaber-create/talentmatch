@@ -17,7 +17,7 @@ return new class extends Migration {
             $table->timestamp('revoked_at')->nullable()->index();
             $table->string('publication_reason', 500);
             $table->timestamps();
-            $table->unique(['application_id', 'candidate_document_id']);
+            $table->unique(['application_id', 'candidate_document_id'], 'cv_pub_app_doc_unique');
             $table->index(['company_id', 'revoked_at']);
         });
     }
