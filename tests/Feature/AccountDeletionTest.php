@@ -203,6 +203,7 @@ class AccountDeletionTest extends TestCase
 
         $owner = $this->user('Owner', 'owner-delete@example.test');
         $successor = $this->user('Successor', 'successor@example.test');
+        $successor->update(['preferred_locale' => 'de']);
         $company = Company::create([
             'name' => 'Transfer Co', 'slug' => 'transfer-co',
             'status' => 'verified', 'created_by' => $owner->id,
@@ -242,6 +243,8 @@ class AccountDeletionTest extends TestCase
 
         $sentMail = Mail::sent(CompanyOwnershipTransferRequested::class);
         $this->assertCount(1, $sentMail);
+        $this->assertSame('de', $sentMail->first()->locale);
+        $this->assertSame('Bestätigung der Unternehmensübertragung - Transfer Co', $sentMail->first()->envelope()->subject);
         $confirmationUrl = $sentMail->first()->confirmationUrl;
 
         $this->actingAs($successor)->get($confirmationUrl)
