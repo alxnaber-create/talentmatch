@@ -9,7 +9,8 @@ Ce document transforme les recommandations de la revue produit en critères de r
 - [x] Ajouter une recherche d'offres candidat avec filtres par contrat, mode de travail et pays, en conservant les filtres lors de la pagination.
 - [x] Afficher la couverture de la scorecard et avertir lorsque des critères non vérifiables sont exclus du calcul.
 - [ ] Effectuer une revue exhaustive de toutes les références de marque dans le dépôt, les e-mails, les traductions, les métadonnées et les textes légaux.
-- [ ] Mettre en place les traductions complètes FR/EN/DE/ES : le dépôt ne contient pas encore de catalogue Laravel de traductions, et plusieurs vues restent rédigées en français. Le sélecteur de langue ne suffit pas à rendre le produit multilingue.
+- [x] Ajouter l'infrastructure de locale FR/EN/DE/ES, la préférence de langue, le sélecteur global et traduire la page d'accueil ainsi que les formulaires d'authentification.
+- [ ] Traduire les espaces candidat, recruteur et administration, les notifications, les e-mails et les textes d'erreur ; faire valider les traductions des textes juridiques par un traducteur/conseil compétent. L'interface n'est donc pas encore entièrement multilingue.
 - [ ] Tester tous les parcours d'inscription, vérification e-mail, connexion, candidature, retrait, partage CV, suppression, transfert de propriété, fermeture d'entreprise et facturation.
 - [ ] Effectuer une revue sécurité indépendante des contrôles d'accès, de l'isolation multi-tenant, des téléchargements de fichiers, des sessions, des validations, des journaux et des dépendances.
 - [ ] Vérifier que les fichiers privés et les sauvegardes ne sont jamais exposés depuis le webroot et que les sauvegardes disposent d'une durée d'expiration documentée.
