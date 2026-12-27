@@ -228,4 +228,73 @@ class AccountDeletionTest extends TestCase
 
         $this->assertDatabaseHas('users', ['id' => $candidate->id, 'status' => 'active']);
     }
+
+    public function test_company_cannot_be_closed_while_stripe_subscription_is_active(): void
+    {
+        $owner = $this->user('Billing Owner', 'billing-owner@example.test');
+        $company = Company::create([
+            'name' => 'Paid Company', 'slug' => 'paid-company',
+            'status' => 'verified', 'created_by' => $owner->id,
+        ]);
+        CompanyMember::create([
+            'company_id' => $company->id, 'user_id' => $owner->id,
+            'role' => 'owner', 'status' => 'active',
+        ]);
+        DB::table('company_subscriptions')->insert([
+            'company_id' => $company->id,
+            'plan' => 'growth',
+            'status' => 'active',
+            'stripe_subscription_id' => 'sub_active_test',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->actingAs($owner)->post(route('account.company.close', $company->id), [
+            'current_password' => 'password',
+        ])->assertStatus(409);
+
+        $this->assertDatabaseHas('companies', ['id' => $company->id, 'status' => 'verified']);
+    }
+
+    public function test_pending_file_cleanup_is_retried_and_completed(): void
+    {
+        Storage::fake('local');
+        $path = 'candidate-cvs/legacy/retry.pdf';
+        Storage::disk('local')->put($path, 'private cv');
+
+        $recordId = DB::table('account_deletion_records')->insertGetId([
+            'user_id' => null,
+            'account_type' => 'candidate',
+            'status' => 'pending',
+            'file_paths' => json_encode([['disk' => 'local', 'path' => $path]]),
+            'requested_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $completed = app(\\App\\Services\\AccountDeletionService::class)->retryPending();
+
+        $this->assertSame(1, $completed);
+        $this->assertDatabaseHas('account_deletion_records', [
+            'id' => $recordId, 'status' => 'completed', 'file_paths' => null,
+        ]);
+        Storage::disk('local')->assertMissing($path);
+    }
+
+    public function test_deleted_recruiter_cannot_authenticate(): void
+    {
+        $owner = $this->user('Deleted Recruiter', 'deleted-recruiter@example.test');
+        $owner->forceFill([
+            'status' => 'deleted',
+            'email' => 'deleted+' . $owner->id . '@deleted.linktence.invalid',
+        ])->save();
+
+        $this->post(route('login.store'), [
+            'email' => $owner->email,
+            'password' => 'password',
+        ])->assertSessionHasErrors('email');
+
+        $this->assertGuest();
+    }
+
 }
