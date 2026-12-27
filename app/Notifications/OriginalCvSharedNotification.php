@@ -1,10 +1,10 @@
 <?php
 
-namespace App\Notifications;
+namespace App\\Notifications;
 
-use Illuminate\Bus\Queueable;
-use Illuminate\Notifications\Messages\MailMessage;
-use Illuminate\Notifications\Notification;
+use Illuminate\\Bus\\Queueable;
+use Illuminate\\Notifications\\Messages\\MailMessage;
+use Illuminate\\Notifications\\Notification;
 
 class OriginalCvSharedNotification extends Notification
 {
@@ -14,6 +14,7 @@ class OriginalCvSharedNotification extends Notification
         public readonly string $companyName,
         public readonly string $jobTitle,
         public readonly mixed $expiresAt,
+        public readonly string $locale = 'fr',
     ) {}
 
     public function via(object $notifiable): array
@@ -23,19 +24,20 @@ class OriginalCvSharedNotification extends Notification
 
     public function toMail(object $notifiable): MailMessage
     {
+        $locale = in_array($this->locale, ['fr', 'en', 'de', 'es'], true) ? $this->locale : 'en';
         $expiry = $this->expiresAt
-            ? \Illuminate\Support\Carbon::parse($this->expiresAt)->format('d/m/Y à H:i')
-            : 'dans 7 jours';
+            ? \\Illuminate\\Support\\Carbon::parse($this->expiresAt)->locale($locale)->translatedFormat('d F Y H:i')
+            : __('notifications.expires', [], $locale);
 
         return (new MailMessage)
-            ->subject('Votre CV original a été partagé sur Linktence')
-            ->greeting('Bonjour,')
-            ->line('Une entreprise a manifesté son intérêt pour votre candidature.')
-            ->line('Entreprise : ' . $this->companyName)
-            ->line('Offre concernée : ' . $this->jobTitle)
-            ->line('Conformément à votre autorisation préalable, cette entreprise dispose maintenant d’un accès temporaire à votre CV original.')
-            ->line('Cet accès expire le ' . $expiry . '.')
-            ->action('Consulter mes notifications', route('candidate.notifications.index'))
-            ->line('Vous pouvez retirer votre autorisation de partage depuis votre espace candidat. Le retrait bloque les accès futurs dans Linktence, mais ne permet pas de récupérer les copies déjà téléchargées.');
+            ->subject(__('notifications.cv_subject', [], $locale))
+            ->greeting(__('notifications.greeting', [], $locale))
+            ->line(__('notifications.interest', [], $locale))
+            ->line(__('notifications.company', ['company' => $this->companyName], $locale))
+            ->line(__('notifications.job', ['job' => $this->jobTitle], $locale))
+            ->line(__('notifications.authorized', [], $locale))
+            ->line(__('notifications.expires', ['date' => $expiry], $locale))
+            ->action(__('notifications.action', [], $locale), route('candidate.notifications.index'))
+            ->line(__('notifications.withdraw', [], $locale));
     }
 }
