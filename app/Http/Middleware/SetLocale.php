@@ -13,8 +13,8 @@ class SetLocale
 
     public function handle(Request $request, Closure $next): Response
     {
-        $locale = $request->session()->get('locale')
-            ?? $request->user()?->preferred_locale
+        $locale = $request->user()?->preferred_locale
+            ?? $request->session()->get('locale')
             ?? config('app.locale', 'fr');
 
         if (! in_array($locale, self::SUPPORTED, true)) {
