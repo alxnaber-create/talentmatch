@@ -112,9 +112,17 @@ class CandidateDocumentController extends Controller
         $item = CandidateDocument::where('candidate_profile_id', $profile->id)
             ->where('document_type', 'cv')->findOrFail($document);
 
-        $disk = Storage::disk($item->original_disk);
-        if ($disk->exists($item->original_path) && !$disk->delete($item->original_path)) {
-            return back()->withErrors(['cv' => 'La suppression du fichier a échoué. Réessayez plus tard.']);
+        $privateDisk = config('talentmatch.private_cv_disk', 'local');
+        abort_unless($item->original_disk === $privateDisk, 404);
+        $storage = app(\\App\\Services\\PrivateLocalStorage::class);
+        $storage->assertDisk($privateDisk, 404);
+
+        $disk = Storage::disk($privateDisk);
+        if ($disk->exists($item->original_path)) {
+            $storage->assertFile($privateDisk, $item->original_path, 404);
+            if (!$disk->delete($item->original_path)) {
+                return back()->withErrors(['cv' => 'La suppression du fichier a échoué. Réessayez plus tard.']);
+            }
         }
 
         DB::transaction(function () use ($request, $item) {
@@ -135,6 +143,6 @@ class CandidateDocumentController extends Controller
             $item->delete();
         });
 
-        return back()->with('status', 'Le CV a été supprimé de votre espace TalentMatch.');
+        return back()->with('status', 'Le CV a été supprimé de votre espace Linktence.');
     }
 }
