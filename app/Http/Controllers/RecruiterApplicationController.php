@@ -135,15 +135,8 @@ class RecruiterApplicationController extends Controller
 
         abort_unless($document, 404);
         $privateDisk = config('talentmatch.private_cv_disk', 'local');
-        abort_unless(
-            $privateDisk !== 'public'
-            && $document->anonymized_disk === $privateDisk
-            && config("filesystems.disks.{$privateDisk}.driver") === 'local'
-            && config("filesystems.disks.{$privateDisk}.visibility") !== 'public',
-            404
-        );
-        abort_unless(Storage::disk($privateDisk)->exists($document->anonymized_path), 404);
-        abort_unless(Storage::disk($privateDisk)->getVisibility($document->anonymized_path) !== 'public', 404);
+        abort_unless($document->anonymized_disk === $privateDisk, 404);
+        app(\App\Services\PrivateLocalStorage::class)->assertFile($privateDisk, $document->anonymized_path, 404);
 
         DB::table('audit_logs')->insert([
             'actor_user_id' => $request->user()->id,
@@ -190,14 +183,7 @@ class RecruiterApplicationController extends Controller
         $path = ($assessment->audio_paths ?? [])[$slot] ?? null;
         abort_unless($path, 404);
         $disk = config('talentmatch.private_cv_disk', 'local');
-        abort_unless(
-            $disk !== 'public'
-            && config("filesystems.disks.{$disk}.driver") === 'local'
-            && config("filesystems.disks.{$disk}.visibility") !== 'public'
-            && Storage::disk($disk)->exists($path)
-            && Storage::disk($disk)->getVisibility($path) !== 'public',
-            404
-        );
+        app(\App\Services\PrivateLocalStorage::class)->assertFile($disk, $path, 404);
         DB::table('audit_logs')->insert([
             'actor_user_id' => $request->user()->id, 'company_id' => $company->id,
             'action' => 'recruiter.language_assessment_audio_viewed',
