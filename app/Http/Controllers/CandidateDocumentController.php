@@ -52,6 +52,10 @@ class CandidateDocumentController extends Controller
             return back()->withErrors(['cv' => 'Le stockage privé est indisponible. Réessayez plus tard.']);
         }
 
+        $absolutePath = Storage::disk($disk)->path($path);
+        @chmod(dirname($absolutePath), 0700);
+        @chmod($absolutePath, 0600);
+
         $document = CandidateDocument::create([
             'candidate_profile_id' => $profile->id,
             'document_type' => 'cv',
