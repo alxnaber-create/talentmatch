@@ -87,7 +87,7 @@ class CandidateDocumentController extends Controller
         ]);
 
         return redirect()->route('candidate.documents.index')
-            ->with('status', 'CV reçu et stocké dans un espace privé. Il reste en attente de contrôle et n’est pas visible des recruteurs.');
+            ->with('status', __('candidate.cv_received'));
     }
 
     public function download(Request $request, int $document): StreamedResponse
