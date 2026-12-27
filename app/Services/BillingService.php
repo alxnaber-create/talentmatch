@@ -125,14 +125,15 @@ class BillingService
             $payload['customer_email'] = $request->user()->email;
         }
 
-        // Repeated submissions from the same browser session and plan reuse the
-        // same Stripe idempotency key. Never expose the raw session identifier.
+        // Scope the key to one company's selected plan and interval so
+        // concurrent submits from different tabs or browsers cannot create
+        // duplicate Checkout sessions. Stripe expires idempotency keys after
+        // at least 24 hours, allowing a later intentional retry.
         $idempotencyMaterial = implode('|', [
             'checkout',
             $company->id,
             $plan,
             $interval,
-            $request->session()->getId(),
         ]);
         $idempotencyKey = 'linktence-checkout-' . hash_hmac(
             'sha256',
