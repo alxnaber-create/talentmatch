@@ -426,6 +426,37 @@ class AccountDeletionTest extends TestCase
         Storage::disk('local')->assertMissing($path);
     }
 
+    public function test_remote_storage_reference_stays_pending_for_manual_or_adapter_cleanup(): void
+    {
+        config(['filesystems.disks.remote-test' => [
+            'driver' => 's3',
+            'key' => 'test-key',
+            'secret' => 'test-secret',
+            'region' => 'eu-central-1',
+            'bucket' => 'test-bucket',
+        ]]);
+
+        $recordId = DB::table('account_deletion_records')->insertGetId([
+            'user_id' => null,
+            'account_type' => 'candidate',
+            'status' => 'pending',
+            'file_paths' => json_encode([['disk' => 'remote-test', 'path' => 'private/cv.pdf']]),
+            'requested_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $completed = app(\App\Services\AccountDeletionService::class)->retryPending();
+
+        $this->assertSame(0, $completed);
+        $this->assertDatabaseHas('account_deletion_records', [
+            'id' => $recordId,
+            'status' => 'pending',
+        ]);
+        $this->assertStringContainsString('non local', (string) DB::table('account_deletion_records')
+            ->where('id', $recordId)->value('failure_details'));
+    }
+
     public function test_deleted_recruiter_cannot_authenticate(): void
     {
         $owner = $this->user('Deleted Recruiter', 'deleted-recruiter@example.test');
