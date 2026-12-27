@@ -119,6 +119,7 @@ class CandidateCvSharingWorkflowTest extends TestCase
 
     public function test_grant_expires_after_seven_days(): void
     {
+        Notification::fake();
         [$company, $recruiter, $profile, $application] = $this->fixture(true);
         app(CvSharingService::class)->registerInterest($application, $company->id, $recruiter->id);
 
@@ -181,6 +182,7 @@ class CandidateCvSharingWorkflowTest extends TestCase
 
     public function test_withdrawing_consent_revokes_active_grants_and_blocks_download(): void
     {
+        Notification::fake();
         [$company, $recruiter, $profile, $application] = $this->fixture(true);
         $service = app(CvSharingService::class);
         $service->registerInterest($application, $company->id, $recruiter->id);
@@ -201,6 +203,7 @@ class CandidateCvSharingWorkflowTest extends TestCase
 
     public function test_withdrawing_application_revokes_its_original_cv_grant(): void
     {
+        Notification::fake();
         [$company, $recruiter, $profile, $application] = $this->fixture(true);
         app(CvSharingService::class)->registerInterest($application, $company->id, $recruiter->id);
 
