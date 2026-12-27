@@ -44,7 +44,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .brand { font-size: 25px; font-weight: 850; letter-spacing: -1.3px; color: var(--ink); text-decoration: none; white-space: nowrap; }
 .brand span { color: var(--brand); }
 .navlinks { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
-.navlinks form { margin: 0; }
+.navlinks form { margin: 0; }\n.locale-switch { display: inline-flex; gap: 7px; padding-left: 8px; border-left: 1px solid var(--line); }\n.locale-switch a { font-size: 12px; font-weight: 750; text-decoration: none; }\n.locale-switch a[aria-current=true] { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
 .wrap { width: min(1120px, 100%); margin: 40px auto; padding: 0 24px; }
 .card {
     background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
@@ -96,5 +96,16 @@ th { color: var(--muted); font-size: 13px; }
 }
 </style></head><body>
 <a class="skip-link" href="#main-content">Aller au contenu</a>
-<header class="nav"><a class="brand" href="{{ route('home') }}">Link<span>tence</span></a><nav class="navlinks">@auth @if(auth()->user()->account_type === 'admin')<a href="{{ route('admin.dashboard') }}">Administration</a><a href="{{ route('admin.users.index') }}">Utilisateurs</a><a href="{{ route('admin.companies.index') }}">Entreprises</a><a href="{{ route('admin.offers.index') }}">Offres</a><a href="{{ route('admin.audit.index') }}">Audit</a>@endif @if(in_array(auth()->user()->account_type, ['candidate', 'recruiter'], true))<a href="{{ route('account.deletion.show') }}">Confidentialité</a>@endif <span class="muted">{{ auth()->user()->name }}</span><form method="post" action="{{ route('logout') }}">@csrf<button class="btn secondary" type="submit">Déconnexion</button></form>@else <a href="{{ route('login') }}">Connexion</a><a href="{{ route('register.candidate') }}">Candidat</a><a href="{{ route('register.recruiter') }}">Recruteur</a>@endauth</nav></header>
+<header class="nav"><a class="brand" href="{{ route('home') }}">Link<span>tence</span></a><nav class="navlinks">
+@auth
+@if(auth()->user()->account_type === 'admin')
+<a href="{{ route('admin.dashboard') }}">{{ __('ui.admin') }}</a><a href="{{ route('admin.users.index') }}">{{ __('ui.users') }}</a><a href="{{ route('admin.companies.index') }}">{{ __('ui.companies') }}</a><a href="{{ route('admin.offers.index') }}">{{ __('ui.offers') }}</a><a href="{{ route('admin.audit.index') }}">{{ __('ui.audit') }}</a>
+@endif
+@if(in_array(auth()->user()->account_type, ['candidate', 'recruiter'], true))<a href="{{ route('account.deletion.show') }}">{{ __('ui.privacy') }}</a>@endif
+<span class="muted">{{ auth()->user()->name }}</span><form method="post" action="{{ route('logout') }}">@csrf<button class="btn secondary" type="submit">{{ __('ui.logout') }}</button></form>
+@else
+<a href="{{ route('login') }}">{{ __('ui.login') }}</a><a href="{{ route('register.candidate') }}">{{ __('ui.candidate') }}</a><a href="{{ route('register.recruiter') }}">{{ __('ui.recruiter') }}</a>
+@endauth
+<span class="locale-switch" aria-label="{{ __('ui.language') }}">@foreach(['fr'=>'FR','en'=>'EN','de'=>'DE','es'=>'ES'] as $locale=>$label)<a href="{{ route('locale.switch', $locale) }}" lang="{{ $locale }}" hreflang="{{ $locale }}" aria-current="{{ app()->getLocale() === $locale ? 'true' : 'false' }}">{{ $label }}</a>@endforeach</span>
+</nav></header>
 <main id="main-content" class="wrap" tabindex="-1">@if(session('status'))<div class="alert">{{ session('status') }}</div>@endif @yield('content')</main></body></html>
