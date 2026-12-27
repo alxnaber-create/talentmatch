@@ -1,9 +1,9 @@
-Bonjour,
+{{ __('notifications.transfer_greeting', [], $locale) }}
 
-{{ $requesterName }} vous propose de reprendre la propriété de l’entreprise « {{ $companyName }} » sur Linktence.
+{{ __('notifications.transfer_body', ['requester' => $requesterName, 'company' => $companyName], $locale) }}
 
-Aucun transfert ne sera effectué sans votre confirmation. Pour accepter cette demande dans les 48 heures, connectez-vous au compte Linktence associé à votre adresse e-mail et ouvrez le lien sécurisé suivant :
+{{ __('notifications.transfer_security', [], $locale) }}
 
 {{ $confirmationUrl }}
 
-Si vous n’attendiez pas cette demande, ignorez ce message. Aucun changement ne sera effectué sans votre action.
+{{ __('notifications.transfer_ignore', [], $locale) }}
