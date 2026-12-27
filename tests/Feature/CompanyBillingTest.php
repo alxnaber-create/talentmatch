@@ -231,4 +231,47 @@ class CompanyBillingTest extends TestCase
             'HTTP_STRIPE_SIGNATURE' => 't=' . time() . ',v1=invalid',
         ], $body)->assertBadRequest();
     }
+
+    public function test_subscription_sync_ignores_invalid_billing_interval_metadata(): void
+    {
+        $this->configureStripe();
+        [, $company] = $this->companyWithOwner('invalid-webhook-interval');
+
+        app(BillingService::class)->syncStripeSubscription([
+            'id' => 'sub_invalid_interval',
+            'customer' => 'cus_invalid_interval',
+            'status' => 'trialing',
+            'metadata' => [
+                'company_id' => (string) $company->id,
+                'plan' => 'growth',
+                'billing_interval' => 'unexpected',
+            ],
+            'items' => ['data' => [['price' => ['id' => 'price_growth_monthly']]]],
+        ]);
+
+        $this->assertDatabaseMissing('company_subscriptions', [
+            'company_id' => $company->id,
+        ]);
+    }
+
+    public function test_subscription_sync_ignores_missing_stripe_subscription_id(): void
+    {
+        $this->configureStripe();
+        [, $company] = $this->companyWithOwner('missing-webhook-subscription-id');
+
+        app(BillingService::class)->syncStripeSubscription([
+            'customer' => 'cus_missing_id',
+            'status' => 'trialing',
+            'metadata' => [
+                'company_id' => (string) $company->id,
+                'plan' => 'growth',
+                'billing_interval' => 'monthly',
+            ],
+            'items' => ['data' => [['price' => ['id' => 'price_growth_monthly']]]],
+        ]);
+
+        $this->assertDatabaseMissing('company_subscriptions', [
+            'company_id' => $company->id,
+        ]);
+    }
 }
