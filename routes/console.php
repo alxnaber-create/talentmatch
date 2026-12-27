@@ -10,9 +10,10 @@ Artisan::command('linktence:about', function () {
 
 Artisan::command('linktence:purge-detached-consents', function () {
     $retentionDays = config('talentmatch.consent_evidence_retention_days');
+    $purgeEnabled = config('talentmatch.consent_evidence_purge_enabled', false);
 
-    if (!is_int($retentionDays) || $retentionDays < 1) {
-        $this->error('Consent evidence purge is disabled. Set LINKTENCE_CONSENT_EVIDENCE_RETENTION_DAYS to a legally approved positive number of days before enabling it.');
+    if ($purgeEnabled !== true || !is_int($retentionDays) || $retentionDays < 1) {
+        $this->error('Consent evidence purge is disabled. Legal approval and LINKTENCE_CONSENT_EVIDENCE_PURGE_ENABLED=true are required before enabling it.');
         return 1;
     }
 
@@ -29,6 +30,8 @@ Artisan::command('linktence:purge-detached-consents', function () {
 
 Schedule::command('linktence:retry-account-deletions')->hourly()->withoutOverlapping();
 
-if (is_int(config('talentmatch.consent_evidence_retention_days')) && config('talentmatch.consent_evidence_retention_days') > 0) {
+if (config('talentmatch.consent_evidence_purge_enabled', false) === true
+    && is_int(config('talentmatch.consent_evidence_retention_days'))
+    && config('talentmatch.consent_evidence_retention_days') > 0) {
     Schedule::command('linktence:purge-detached-consents')->daily()->withoutOverlapping();
 }
