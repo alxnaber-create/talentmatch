@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Company;
 use App\Models\CompanyMember;
 use App\Models\User;
+use App\Mail\CompanyOwnershipTransferRequested;
 use App\Services\AccountDeletionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -70,18 +71,11 @@ class AccountDeletionController extends Controller
         );
 
         try {
-            Mail::raw(
-                "Bonjour {$successor->name},\n\n"
-                ."{$request->user()->name} vous propose de reprendre la propriété de l’entreprise {$companyItem->name} sur Linktence. "
-                ."Aucun transfert ne sera effectué sans votre confirmation.\n\n"
-                ."Pour accepter ce transfert dans les 48 heures, connectez-vous au compte Linktence associé à {$successor->email}, puis ouvrez ce lien :\n"
-                ."{$confirmationUrl}\n\n"
-                ."Si vous n’attendiez pas cette demande, ignorez ce message.\n",
-                function ($message) use ($successor, $companyItem) {
-                    $message->to($successor->email)
-                        ->subject('Confirmation du transfert de propriété - '.$companyItem->name);
-                }
-            );
+            Mail::to($successor->email)->send(new CompanyOwnershipTransferRequested(
+                $companyItem->name,
+                $request->user()->name,
+                $confirmationUrl
+            ));
         } catch (\Throwable) {
             DB::table('company_ownership_transfer_requests')->where('id', $requestId)->delete();
             throw ValidationException::withMessages([
