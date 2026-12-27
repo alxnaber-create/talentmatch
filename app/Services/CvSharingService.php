@@ -145,6 +145,7 @@ class CvSharingService
     {
         $grant = DB::table('candidate_cv_access_grants')
             ->where('application_id', $application->id)->where('company_id', $companyId)
+            ->where('candidate_profile_id', $application->candidate_profile_id)
             ->whereNotNull('candidate_document_id')
             ->whereNull('revoked_at')->where('expires_at', '>', now())->first();
 
