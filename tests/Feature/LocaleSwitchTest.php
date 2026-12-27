@@ -35,7 +35,7 @@ class LocaleSwitchTest extends TestCase
         ]);
 
         $this->actingAs($user)->from('/candidat/tableau-de-bord')->get(route('locale.switch', 'de'))
-            ->assertRedirect('/candidat/tableau-de-bord');
+            ->assertRedirect(route('home'));
 
         $this->assertSame('de', $user->fresh()->preferred_locale);
         $this->get('/')->assertOk()->assertSee('Die Recruiting-Plattform, die Talente mit den passenden Chancen verbindet.');
