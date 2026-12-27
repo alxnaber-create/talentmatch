@@ -126,6 +126,8 @@ class RecruiterApplicationController extends Controller
             ->where('company_id', $company->id)
             ->whereNull('revoked_at')
             ->whereHas('document', fn ($query) => $query
+                ->where('candidate_profile_id', $item->candidate_profile_id)
+                ->where('document_type', 'cv')
                 ->where('processing_status', 'approved')
                 ->whereNotNull('anonymized_disk')
                 ->whereNotNull('anonymized_path'))
@@ -246,7 +248,10 @@ class RecruiterApplicationController extends Controller
         ]);
 
         DB::transaction(function () use ($request, $company, $application, $data) {
-            $item = Application::whereNotNull('candidate_profile_id')->whereHas('jobOffer', fn ($q) => $q->where('company_id', $company->id))
+            $item = Application::whereNotNull('candidate_profile_id')
+                ->whereNull('withdrawn_at')
+                ->where('status', '!=', 'withdrawn')
+                ->whereHas('jobOffer', fn ($q) => $q->where('company_id', $company->id))
                 ->lockForUpdate()->findOrFail($application);
             abort_unless(in_array($item->status, ['submitted', 'under_review', 'shortlisted'], true), 422, 'Cette candidature ne peut plus être modifiée.');
             $from = $item->status;
