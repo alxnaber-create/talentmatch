@@ -39,7 +39,7 @@ return [
     'submitted_on' => 'Envoyée le',
     'withdraw_confirm' => 'Retirer définitivement cette candidature ?',
     'withdraw_application' => 'Retirer ma candidature',
-    'no_applications' => 'Vous n\\'avez pas encore envoyé de candidature.',
+    'no_applications' => 'Vous n\'avez pas encore envoyé de candidature.',
     'browse_offers' => 'Parcourir les offres',
     'cv_title' => 'Mon CV',
     'cv_formats' => 'Formats acceptés : PDF et DOCX. Taille maximale : 5 Mo. Votre fichier original est conservé dans un espace privé et n’est pas accessible aux recruteurs à ce stade.',
