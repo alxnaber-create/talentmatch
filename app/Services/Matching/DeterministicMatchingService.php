@@ -72,7 +72,10 @@ class DeterministicMatchingService
             $languages = collect($profile->languages ?? []);
             $native = Str::lower((string) $profile->native_language);
             $entry = $languages->first(fn ($item) => Str::lower((string) ($item['code'] ?? '')) === $needle);
-            $level = $entry['level'] ?? ($native === $needle ? 'C2' : null);
+            $level = $entry['level'] ?? null;
+            if (! $level && $native === $needle) {
+                return ['unverified', 'Langue maternelle déclarée par le candidat ; niveau CECR non évalué automatiquement.'];
+            }
             if (! $level) {
                 return ['missing', 'Niveau non renseigné pour cette langue.'];
             }
