@@ -6,7 +6,6 @@ use App\Models\Company;
 use App\Models\CompanySubscription;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class BillingService
@@ -126,9 +125,24 @@ class BillingService
             $payload['customer_email'] = $request->user()->email;
         }
 
+        // Repeated submissions from the same browser session and plan reuse the
+        // same Stripe idempotency key. Never expose the raw session identifier.
+        $idempotencyMaterial = implode('|', [
+            'checkout',
+            $company->id,
+            $plan,
+            $interval,
+            $request->session()->getId(),
+        ]);
+        $idempotencyKey = 'linktence-checkout-' . hash_hmac(
+            'sha256',
+            $idempotencyMaterial,
+            (string) config('app.key')
+        );
+
         $response = Http::asForm()
             ->withBasicAuth(config('services.stripe.secret'), '')
-            ->withHeaders(['Idempotency-Key' => 'tm-checkout-' . $company->id . '-' . Str::uuid()])
+            ->withHeaders(['Idempotency-Key' => $idempotencyKey])
             ->post('https://api.stripe.com/v1/checkout/sessions', $payload)
             ->throw()
             ->json();
