@@ -40,8 +40,7 @@ class CandidateDocumentController extends Controller
         abort_unless(in_array($extension, ['pdf', 'docx'], true), 422, 'Format de fichier non autorisé.');
 
         $disk = config('talentmatch.private_cv_disk', 'local');
-        abort_if($disk === 'public' || config("filesystems.disks.{$disk}.visibility") === 'public', 500, 'Le stockage des CV doit être strictement privé.');
-        abort_unless(config("filesystems.disks.{$disk}.driver") === 'local', 500, 'Le stockage des CV doit utiliser un disque privé local.');
+        app(\App\Services\PrivateLocalStorage::class)->assertDisk($disk, 500);
 
         $path = $file->storeAs(
             'candidate-cvs/' . $profile->id,
