@@ -55,7 +55,13 @@ class CandidateLanguageAssessmentController extends Controller
         foreach (self::SLOTS as $slot) {
             if ($request->hasFile($slot)) {
                 if (!empty($paths[$slot])) Storage::disk($disk)->delete($paths[$slot]);
-                $paths[$slot] = $request->file($slot)->store("candidate-assessments/{$profile->id}/{$slot}", $disk);
+                $storedPath = $request->file($slot)->store("candidate-assessments/{$profile->id}/{$slot}", $disk);
+                if ($storedPath) {
+                    $absolutePath = Storage::disk($disk)->path($storedPath);
+                    @chmod(dirname($absolutePath), 0700);
+                    @chmod($absolutePath, 0600);
+                }
+                $paths[$slot] = $storedPath;
             }
         }
         $complete = collect(self::SLOTS)->every(fn ($slot) => !empty($paths[$slot]));
