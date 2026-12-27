@@ -140,6 +140,7 @@ class BillingService
             $company->id,
             $plan,
             $interval,
+            $priceId,
         ]);
         $idempotencyKey = 'linktence-checkout-' . hash_hmac(
             'sha256',
