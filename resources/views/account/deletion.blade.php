@@ -11,7 +11,7 @@
 
         @if($user->account_type === 'recruiter' && $companies->isNotEmpty())
             <h2 style="margin-top:28px">Entreprises dont vous êtes propriétaire</h2>
-            <p class="muted">Avant la suppression de votre compte, chaque entreprise doit être transférée à un membre actif ou fermée. Une entreprise avec un abonnement payant actif doit d’abord être résiliée dans le portail de facturation.</p>
+            <p class="muted">Avant la suppression de votre compte, chaque entreprise doit être transférée à un membre actif ou fermée. Le membre choisi recevra un e-mail et devra accepter le transfert dans les 48 heures. Une entreprise avec un abonnement payant actif doit d’abord être résiliée dans le portail de facturation.</p>
             @foreach($companies as $company)
                 <section style="border:1px solid var(--line);border-radius:12px;padding:18px;margin:16px 0">
                     <h2>{{ $company->name }}</h2>
@@ -21,7 +21,7 @@
                         <form method="post" action="{{ route('account.company.transfer', $company->id) }}">
                             @csrf
                             <div class="field">
-                                <label for="successor-{{ $company->id }}">Transférer la propriété à</label>
+                                <label for="successor-{{ $company->id }}">Proposer le transfert de propriété à</label>
                                 <select id="successor-{{ $company->id }}" name="successor_user_id" required>
                                     <option value="">Choisir un membre actif</option>
                                     @foreach($successors as $member)
@@ -30,7 +30,7 @@
                                 </select>
                             </div>
                             <div class="field"><label for="transfer-password-{{ $company->id }}">Confirmez votre mot de passe</label><input id="transfer-password-{{ $company->id }}" name="current_password" type="password" autocomplete="current-password" required></div>
-                            <button class="btn secondary" type="submit">Transférer la propriété</button>
+                            <button class="btn secondary" type="submit">Envoyer la demande de transfert</button>
                         </form>
                     @else
                         <p class="muted">Aucun autre membre actif ne peut reprendre cette entreprise.</p>
@@ -43,7 +43,7 @@
                             <button class="btn secondary" type="submit">Fermer cette entreprise</button>
                         </form>
                     @else
-                        <p class="hint" style="margin-top:12px">Si vous souhaitez fermer l’entreprise plutôt que la transférer, retirez d’abord les autres membres actifs.</p>
+                        <p class="hint" style="margin-top:12px">Le transfert reste en attente jusqu’à l’acceptation du membre choisi. Si vous souhaitez fermer l’entreprise plutôt que la transférer, retirez d’abord les autres membres actifs.</p>
                     @endif
                 </section>
             @endforeach
