@@ -247,12 +247,25 @@ class AccountDeletionService
                     continue;
                 }
 
-                $privateStorage = app(PrivateLocalStorage::class);
-                $privateStorage->assertDisk($disk, 404);
-
+                // Account erasure must also remove legacy files stored on
+                // the public local disk. Resolve the file and enforce containment
+                // under that disk's own root so a symlink cannot delete an
+                // unrelated file outside the configured storage area.
                 $storage = Storage::disk($disk);
                 if ($storage->exists($normalizedPath)) {
-                    $privateStorage->assertFile($disk, $normalizedPath, 404);
+                    $root = realpath($storage->path(''));
+                    $absoluteFile = realpath($storage->path($normalizedPath));
+
+                    if (
+                        $root === false
+                        || $absoluteFile === false
+                        || !is_file($absoluteFile)
+                        || !str_starts_with($absoluteFile, rtrim($root, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR)
+                    ) {
+                        $failures[] = 'Un fichier local est hors de la racine du stockage et nécessite une vérification manuelle.';
+                        continue;
+                    }
+
                     if (!$storage->delete($normalizedPath)) {
                         $failures[] = 'La suppression d’un fichier local a échoué.';
                     }
