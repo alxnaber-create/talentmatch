@@ -87,7 +87,7 @@ class AccountDeletionController extends Controller
             abort_if($otherActiveMembers, 409, 'Transférez la propriété à un membre actif avant de fermer cette entreprise.');
 
             $subscription = $item->subscription;
-            abort_if($subscription && in_array($subscription->status, ['active', 'trialing', 'past_due'], true), 409,
+            abort_if($subscription && in_array($subscription->status, ['active', 'trialing', 'past_due', 'unpaid', 'incomplete', 'paused'], true), 409,
                 'Annulez d’abord l’abonnement dans le portail de facturation et attendez la confirmation Stripe avant de fermer l’entreprise.');
 
             // Keep the former owner as a pseudonymized tombstone to preserve the
