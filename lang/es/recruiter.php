@@ -173,4 +173,7 @@ return [
     'canceled' => 'Cancelada',
     'incomplete' => 'Incompleta',
     'unpaid' => 'Impagada',
+    'onsite' => 'Presencial',
+    'hybrid' => 'Híbrido',
+    'remote' => 'Teletrabajo',
 ];
