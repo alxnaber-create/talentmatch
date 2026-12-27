@@ -64,24 +64,30 @@ class RecruiterTeamController extends Controller
             'email' => ['required', 'email', 'max:190'],
             'role' => ['required', 'in:admin,recruiter'],
         ]);
-        $billing->assertCanInviteMember($membership->company);
         $email = mb_strtolower($data['email']);
         $user = User::whereRaw('LOWER(email) = ?', [$email])->first();
         abort_unless($user && $user->account_type === 'recruiter' && $user->status === 'active' && $user->hasVerifiedEmail(), 422, 'Le collaborateur doit déjà posséder un compte recruteur actif et une adresse e-mail vérifiée.');
-        abort_if(CompanyMember::where('company_id', $membership->company_id)->where('user_id', $user->id)->where('status', 'active')->exists(), 422, 'Cette personne est déjà membre de l’entreprise.');
-        abort_if(CompanyInvitation::where('company_id', $membership->company_id)->whereRaw('LOWER(email) = ?', [$email])
-            ->whereNull('accepted_at')->whereNull('revoked_at')->where('expires_at', '>', now())->exists(),
-            422, 'Une invitation est déjà en attente pour cette adresse e-mail.');
 
         $token = Str::random(64);
-        $invitation = CompanyInvitation::create([
-            'company_id' => $membership->company_id,
-            'invited_by_user_id' => $request->user()->id,
-            'email' => $email,
-            'role' => $data['role'],
-            'token_hash' => hash('sha256', $token),
-            'expires_at' => now()->addDays(7),
-        ]);
+        $invitation = DB::transaction(function () use ($billing, $membership, $user, $email, $data, $request, $token) {
+            // The company row serializes invitations and acceptances so two concurrent
+            // requests cannot both consume the same remaining seat.
+            $billing->assertCanInviteMember($membership->company);
+
+            abort_if(CompanyMember::where('company_id', $membership->company_id)->where('user_id', $user->id)->where('status', 'active')->exists(), 422, 'Cette personne est déjà membre de l’entreprise.');
+            abort_if(CompanyInvitation::where('company_id', $membership->company_id)->whereRaw('LOWER(email) = ?', [$email])
+                ->whereNull('accepted_at')->whereNull('revoked_at')->where('expires_at', '>', now())->exists(),
+                422, 'Une invitation est déjà en attente pour cette adresse e-mail.');
+
+            return CompanyInvitation::create([
+                'company_id' => $membership->company_id,
+                'invited_by_user_id' => $request->user()->id,
+                'email' => $email,
+                'role' => $data['role'],
+                'token_hash' => hash('sha256', $token),
+                'expires_at' => now()->addDays(7),
+            ]);
+        });
         try {
             $this->sendInvitation($invitation, $token);
         } catch (\Throwable $exception) {
