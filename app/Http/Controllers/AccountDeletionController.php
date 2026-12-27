@@ -97,7 +97,6 @@ class AccountDeletionController extends Controller
         abort_unless($pending, 404);
         abort_unless((int) $pending->to_user_id === (int) $request->user()->id, 403);
         abort_unless(hash_equals($pending->token_hash, hash('sha256', $token)), 403);
-        abort_if($pending->accepted_at !== null, 409, 'Cette demande a déjà été traitée.');
         abort_if(now()->greaterThanOrEqualTo($pending->expires_at), 410, 'Cette demande de transfert a expiré.');
 
         $company = Company::query()->whereKey($pending->company_id)->firstOrFail();
