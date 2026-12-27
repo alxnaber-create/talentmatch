@@ -74,6 +74,7 @@ class CvSharingService
                 $expiresAt = $existing->expires_at;
                 $newGrant = false;
             } else {
+                $expiresAt = now()->addDays(self::GRANT_DAYS);
                 DB::table('candidate_cv_access_grants')->updateOrInsert(
                     ['application_id' => $application->id, 'company_id' => $companyId],
                     [
@@ -81,13 +82,12 @@ class CvSharingService
                         'candidate_document_id' => $document->id,
                         'granted_by_user_id' => $recruiterId,
                         'granted_at' => now(),
-                        'expires_at' => now()->addDays(self::GRANT_DAYS),
+                        'expires_at' => $expiresAt,
                         'revoked_at' => null,
                         'grant_reason' => 'candidate_pre_authorized_interest',
                         'updated_at' => now(), 'created_at' => $existing->created_at ?? now(),
                     ]
                 );
-                $expiresAt = now()->addDays(self::GRANT_DAYS);
                 $newGrant = true;
             }
 
