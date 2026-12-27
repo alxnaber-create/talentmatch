@@ -94,17 +94,23 @@ class CvSharingService
             if ($newGrant) {
                 $companyName = DB::table('companies')->where('id', $companyId)->value('name');
                 $jobTitle = $application->jobOffer?->title;
+                $candidateLocale = DB::table('candidate_profiles')
+                    ->join('users', 'users.id', '=', 'candidate_profiles.user_id')
+                    ->where('candidate_profiles.id', $application->candidate_profile_id)
+                    ->value('users.preferred_locale') ?: 'fr';
+                $candidateLocale = in_array($candidateLocale, ['fr', 'en', 'de', 'es'], true) ? $candidateLocale : 'fr';
                 $notificationDetails = [
                     'candidate_profile_id' => $application->candidate_profile_id,
                     'company_name' => $companyName ?: 'Une entreprise',
                     'job_title' => $jobTitle ?: 'votre candidature',
                     'expires_at' => $expiresAt,
+                    'locale' => $candidateLocale,
                 ];
                 DB::table('candidate_notifications')->insert([
                     'candidate_profile_id' => $application->candidate_profile_id,
                     'type' => 'original_cv_shared',
-                    'title' => 'Votre CV original a été partagé',
-                    'body' => ($companyName ?: 'Une entreprise') . ' a manifesté son intérêt pour votre candidature et a reçu un accès temporaire à votre CV original.',
+                    'title' => __('notifications.db_title', [], $candidateLocale),
+                    'body' => __('notifications.db_body', ['company' => $companyName ?: 'Une entreprise'], $candidateLocale),
                     'data' => json_encode(['company_id' => $companyId, 'application_id' => $application->id, 'expires_at' => (string) $expiresAt], JSON_THROW_ON_ERROR),
                     'created_at' => now(), 'updated_at' => now(),
                 ]);
@@ -129,7 +135,8 @@ class CvSharingService
                         new OriginalCvSharedNotification(
                             $notificationDetails['company_name'],
                             $notificationDetails['job_title'],
-                            $notificationDetails['expires_at']
+                            $notificationDetails['expires_at'],
+                            $notificationDetails['locale']
                         )
                     );
                 }
