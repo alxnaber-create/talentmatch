@@ -165,8 +165,13 @@ class AccountDeletionTest extends TestCase
             'application_id' => $applicationId, 'actor_user_id' => null, 'note' => null, 'metadata' => null,
         ]);
         $this->assertDatabaseHas('application_scorecards', [
-            'application_id' => $applicationId, 'score' => null, 'breakdown' => '{}',
+            'application_id' => $applicationId,
+            'score' => null,
         ]);
+        $breakdown = DB::table('application_scorecards')
+            ->where('application_id', $applicationId)
+            ->value('breakdown');
+        $this->assertSame([], json_decode($breakdown, true, 512, JSON_THROW_ON_ERROR));
         $this->assertDatabaseHas('application_language_reviews', [
             'application_id' => $applicationId,
             'fluency_score' => null,
