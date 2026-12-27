@@ -19,9 +19,9 @@
                 <a class="btn secondary" href="{{ route('recruiter.team.index') }}">Gérer l’équipe</a>
             @endif
         </div>
-        <p class="hint" style="margin-top:18px">Les nouvelles offres sont enregistrées en brouillon. Leur publication sera soumise aux règles de modération TalentMatch.</p>
+        <p class="hint" style="margin-top:18px">Les nouvelles offres sont enregistrées en brouillon. Leur publication sera soumise aux règles de modération Linktence.</p>
     @else
-        <p class="hint">Votre entreprise doit être vérifiée par TalentMatch avant de pouvoir créer des offres.</p>
+        <p class="hint">Votre entreprise doit être vérifiée par Linktence avant de pouvoir créer des offres.</p>
     @endif
 
     @if($company && $company->status === 'verified')
