@@ -32,6 +32,8 @@ class BillingService
 
     public function assertCanCreateOffer(Company $company): void
     {
+        Company::query()->whereKey($company->id)->lockForUpdate()->firstOrFail();
+
         $limit = $this->limitsFor($company)['max_active_offers'];
         $count = $company->offers()->whereIn('status', ['pending_review', 'published'])->count();
 
@@ -44,6 +46,8 @@ class BillingService
 
     public function assertCanAcceptInvitation(Company $company): void
     {
+        Company::query()->whereKey($company->id)->lockForUpdate()->firstOrFail();
+
         $limit = $this->limitsFor($company)['max_members'];
         if ($company->members()->where('status', 'active')->count() >= $limit) {
             throw ValidationException::withMessages([
@@ -54,6 +58,8 @@ class BillingService
 
     public function assertCanInviteMember(Company $company): void
     {
+        Company::query()->whereKey($company->id)->lockForUpdate()->firstOrFail();
+
         $limit = $this->limitsFor($company)['max_members'];
         $members = $company->members()->where('status', 'active')->count();
         $pending = $company->invitations()->whereNull('accepted_at')->whereNull('revoked_at')->where('expires_at', '>', now())->count();
