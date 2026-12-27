@@ -54,7 +54,7 @@
             <li>Vos CV, fichiers audio et versions anonymisées seront supprimés du stockage privé.</li>
             <li>Les accès aux CV originaux seront révoqués.</li>
             <li>Vos candidatures seront conservées sous une forme anonymisée lorsque cela est nécessaire et justifié.</li>
-            <li>Les preuves minimales de consentement et certaines traces de sécurité ou pièces comptables pourront être conservées si une base légale le permet ou l’exige.</li>
+            <li>Une trace non identifiante de version et de date de consentement, ainsi que certaines traces de sécurité ou pièces comptables, pourra être conservée si une base légale le permet ou l’exige. L’historique de candidature reste sans lien direct vers le profil, mais une réidentification contextuelle à partir d’informations détenues séparément par une entreprise ne peut pas être totalement exclue.</li>
         </ul>
         <p class="muted">La suppression des fichiers dans les sauvegardes suit le cycle de vie documenté des sauvegardes. Une copie téléchargée par un recruteur avant révocation ne peut pas être récupérée par Linktence.</p>
 
