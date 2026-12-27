@@ -67,7 +67,8 @@ Route::middleware(['auth', 'account.active'])->group(function () {
 
     Route::get('/compte/suppression', [AccountDeletionController::class, 'show'])->name('account.deletion.show');
     Route::post('/compte/entreprises/{company}/transfert', [AccountDeletionController::class, 'requestOwnershipTransfer'])->whereNumber('company')->middleware('throttle:5,1')->name('account.company.transfer');
-    Route::get('/compte/transferts-entreprise/{transferRequest}/{token}/confirmer', [AccountDeletionController::class, 'confirmOwnershipTransfer'])->whereNumber('transferRequest')->where('token', '[A-Za-z0-9]+')->middleware(['verified', 'signed', 'throttle:6,1'])->name('account.company.transfer.confirm');
+    Route::get('/compte/transferts-entreprise/{transferRequest}/{token}/confirmer', [AccountDeletionController::class, 'showOwnershipTransferConfirmation'])->whereNumber('transferRequest')->where('token', '[A-Za-z0-9]+')->middleware(['verified', 'signed', 'throttle:6,1'])->name('account.company.transfer.confirm.show');
+    Route::post('/compte/transferts-entreprise/{transferRequest}/{token}/confirmer', [AccountDeletionController::class, 'confirmOwnershipTransfer'])->whereNumber('transferRequest')->where('token', '[A-Za-z0-9]+')->middleware(['verified', 'signed', 'throttle:6,1'])->name('account.company.transfer.confirm');
     Route::post('/compte/entreprises/{company}/fermer', [AccountDeletionController::class, 'closeCompany'])->whereNumber('company')->middleware('throttle:5,1')->name('account.company.close');
     Route::delete('/compte', [AccountDeletionController::class, 'destroy'])->middleware('throttle:3,1')->name('account.destroy');
 
