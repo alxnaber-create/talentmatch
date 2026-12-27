@@ -113,15 +113,29 @@ class CandidateDocumentController extends Controller
             ->where('document_type', 'cv')->findOrFail($document);
 
         $privateDisk = config('talentmatch.private_cv_disk', 'local');
-        abort_unless($item->original_disk === $privateDisk, 404);
         $storage = app(\App\Services\PrivateLocalStorage::class);
         $storage->assertDisk($privateDisk, 404);
 
-        $disk = Storage::disk($privateDisk);
-        if ($disk->exists($item->original_path)) {
-            $storage->assertFile($privateDisk, $item->original_path, 404);
-            if (!$disk->delete($item->original_path)) {
-                return back()->withErrors(['cv' => 'La suppression du fichier a échoué. Réessayez plus tard.']);
+        // Delete both the original and any generated anonymized derivative.
+        // Removing the database row alone would leave personal data orphaned
+        // in private storage after the candidate requests deletion.
+        $fileReferences = [
+            [$item->original_disk, $item->original_path],
+            [$item->anonymized_disk, $item->anonymized_path],
+        ];
+
+        foreach ($fileReferences as [$diskName, $path]) {
+            if (!filled($diskName) || !filled($path)) {
+                continue;
+            }
+
+            abort_unless($diskName === $privateDisk, 404);
+            $disk = Storage::disk($diskName);
+            if ($disk->exists($path)) {
+                $storage->assertFile($diskName, $path, 404);
+                if (!$disk->delete($path)) {
+                    return back()->withErrors(['cv' => 'La suppression du fichier a échoué. Réessayez plus tard.']);
+                }
             }
         }
 
