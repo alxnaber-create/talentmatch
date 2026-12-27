@@ -166,4 +166,11 @@ return [
     'yearly' => 'Yearly (two months free)',
     'choose' => 'Choose',
     'billing_footer' => 'Candidates never pay. Company data and applications are not deleted when a plan changes; only new activity exceeding the quotas is blocked.',
+    'free' => 'Free',
+    'trialing' => 'Trial',
+    'active' => 'Active',
+    'past_due' => 'Past due',
+    'canceled' => 'Cancelled',
+    'incomplete' => 'Incomplete',
+    'unpaid' => 'Unpaid',
 ];
