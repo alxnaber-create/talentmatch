@@ -120,8 +120,8 @@ class PrivateCvStorageTest extends TestCase
         ]);
 
         try {
-            $this->expectException(\\Symfony\\Component\\HttpKernel\\Exception\\NotFoundHttpException::class);
-            app(\\App\\Services\\PrivateLocalStorage::class)->assertFile('symlink_test', 'linked-secret.txt');
+            $this->expectException(\Symfony\Component\HttpKernel\Exception\NotFoundHttpException::class);
+            app(\App\Services\PrivateLocalStorage::class)->assertFile('symlink_test', 'linked-secret.txt');
         } finally {
             File::delete($link);
             File::delete($outside);
