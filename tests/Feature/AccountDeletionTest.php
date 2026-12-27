@@ -489,7 +489,7 @@ class AccountDeletionTest extends TestCase
         ]);
 
         config([
-            'talentmatch.consent_evidence_retention_days' => 1825,
+            'talentmatch.consent_evidence_retention_days' => 365,
             'talentmatch.consent_evidence_purge_enabled' => false,
         ]);
         $this->artisan('linktence:purge-detached-consents')->assertExitCode(1);
