@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('title','Espace candidat')
 @section('content')
-<div class="card"><span class="pill">Espace candidat</span><h1 style="margin-top:14px">Bienvenue sur TalentMatch</h1><p class="muted">Votre profil est créé. Complétez-le progressivement avant de postuler.</p><div class="grid"><div><p class="muted">Identifiant candidat</p><h2>{{ $profile?->public_id ?? 'À configurer' }}</h2></div><div><p class="muted">Langue maternelle</p><h2>{{ strtoupper($profile?->native_language ?? '—') }}</h2></div><div><p class="muted">Visibilité du profil</p><h2>{{ $profile?->visibility ?? 'private' }}</h2></div></div><p class="hint">Votre CV original est conservé dans un espace privé. Il n’est jamais exposé aux recruteurs tant que son anonymisation et les autorisations nécessaires ne sont pas validées.</p><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:22px"><a class="btn" href="{{ route('candidate.offers.index') }}">Consulter les offres d'emploi</a><a class="btn secondary" href="{{ route('candidate.applications.index') }}">Mes candidatures</a><a class="btn secondary" href="{{ route('candidate.profile.edit') }}">Compléter mon profil</a><a class="btn secondary" href="{{ route('candidate.documents.index') }}">Gérer mon CV</a><a class="btn secondary" href="{{ route('candidate.assessments.language') }}">Évaluation linguistique</a></div><section style="margin-top:24px;padding-top:18px;border-top:1px solid var(--border, #e5e7eb)">
+<div class="card"><span class="pill">Espace candidat</span><h1 style="margin-top:14px">Bienvenue sur Linktence</h1><p class="muted">Votre profil est créé. Complétez-le progressivement avant de postuler.</p><div class="grid"><div><p class="muted">Identifiant candidat</p><h2>{{ $profile?->public_id ?? 'À configurer' }}</h2></div><div><p class="muted">Langue maternelle</p><h2>{{ strtoupper($profile?->native_language ?? '—') }}</h2></div><div><p class="muted">Visibilité du profil</p><h2>{{ $profile?->visibility ?? 'private' }}</h2></div></div><p class="hint">Votre CV original est conservé dans un espace privé. Il n’est jamais exposé aux recruteurs tant que son anonymisation et les autorisations nécessaires ne sont pas validées.</p><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:22px"><a class="btn" href="{{ route('candidate.offers.index') }}">Consulter les offres d'emploi</a><a class="btn secondary" href="{{ route('candidate.applications.index') }}">Mes candidatures</a><a class="btn secondary" href="{{ route('candidate.profile.edit') }}">Compléter mon profil</a><a class="btn secondary" href="{{ route('candidate.documents.index') }}">Gérer mon CV</a><a class="btn secondary" href="{{ route('candidate.assessments.language') }}">Évaluation linguistique</a></div><section style="margin-top:24px;padding-top:18px;border-top:1px solid var(--border, #e5e7eb)">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
         <div>
             <h2 style="margin:0">Notifications</h2>
@@ -32,7 +32,7 @@
             <button class="btn secondary" type="submit">Enregistrer mon autorisation</button>
         </form>
     @endif
-    <p class="hint">Le retrait révoque les accès encore actifs dans TalentMatch. Les copies déjà téléchargées ne peuvent pas être récupérées.</p>
+    <p class="hint">Le retrait révoque les accès encore actifs dans Linktence. Les copies déjà téléchargées ne peuvent pas être récupérées.</p>
 </section>
 </div>
 @endsection
