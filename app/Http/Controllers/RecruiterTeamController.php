@@ -39,8 +39,10 @@ class RecruiterTeamController extends Controller
     private function sendInvitation(CompanyInvitation $invitation, string $token): void
     {
         $url = $this->invitationUrl($token);
-        Mail::raw("Vous êtes invité à rejoindre l’équipe {$invitation->company->name} sur Linktence. Connectez-vous avec cette adresse e-mail puis acceptez l’invitation : {$url}\n\nCe lien expire dans 7 jours.", function ($message) use ($invitation) {
-            $message->to($invitation->email)->subject('Invitation à rejoindre ' . $invitation->company->name . ' sur Linktence');
+        $locale = User::query()->whereRaw('LOWER(email) = ?', [mb_strtolower($invitation->email)])->value('preferred_locale') ?: 'fr';
+        $locale = in_array($locale, ['fr', 'en', 'de', 'es'], true) ? $locale : 'fr';
+        Mail::raw(__('notifications.team_invite_body', ['company' => $invitation->company->name, 'url' => $url], $locale), function ($message) use ($invitation, $locale) {
+            $message->to($invitation->email)->subject(__('notifications.team_invite_subject', ['company' => $invitation->company->name], $locale));
         });
     }
 
