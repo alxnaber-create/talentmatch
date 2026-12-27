@@ -15,10 +15,14 @@ return [
     ))),
     'private_cv_disk' => env('LINKTENCE_PRIVATE_CV_DISK', env('TALENTMATCH_PRIVATE_CV_DISK', 'local')),
 
-    // Set only after the data controller approves a concrete retention period.
-    'consent_evidence_retention_days' => env('LINKTENCE_CONSENT_EVIDENCE_RETENTION_DAYS') !== null
-        ? (int) env('LINKTENCE_CONSENT_EVIDENCE_RETENTION_DAYS')
-        : null,
+    // Proposed target retention period; this value alone never enables deletion.
+    'consent_evidence_retention_days' => (int) env('LINKTENCE_CONSENT_EVIDENCE_RETENTION_DAYS', 1825),
+
+    // Keep false until the data controller has formally approved the retention policy.
+    'consent_evidence_purge_enabled' => filter_var(
+        env('LINKTENCE_CONSENT_EVIDENCE_PURGE_ENABLED', false),
+        FILTER_VALIDATE_BOOLEAN
+    ),
 
     'billing' => [
         'trial_days' => 14,
