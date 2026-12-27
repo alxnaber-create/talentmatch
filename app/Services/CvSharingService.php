@@ -166,8 +166,8 @@ class CvSharingService
 
         $disk = $document->original_disk;
         abort_unless($disk === config('talentmatch.private_cv_disk', 'local'), 404);
-        abort_unless(config("filesystems.disks.{$disk}.driver") === 'local', 404);
-        abort_unless($document->original_path && Storage::disk($disk)->exists($document->original_path), 404);
+        abort_unless($document->original_path, 404);
+        app(PrivateLocalStorage::class)->assertFile($disk, $document->original_path, 404);
 
         DB::table('audit_logs')->insert([
             'actor_user_id' => $actorId, 'company_id' => $companyId,

@@ -46,7 +46,7 @@ class CandidateLanguageAssessmentController extends Controller
             'native_argument' => ['nullable', 'file', 'mimes:mp3,wav,m4a,webm,ogg', 'max:20480'],
         ]);
         $disk = config('talentmatch.private_cv_disk', 'local');
-        abort_unless(config("filesystems.disks.{$disk}.driver") === 'local', 422, 'Le stockage audio doit être un disque local privé.');
+        app(\App\Services\PrivateLocalStorage::class)->assertDisk($disk, 422);
         $assessment = CandidateLanguageAssessment::firstOrCreate(
             ['candidate_profile_id' => $profile->id],
             ['native_language' => $profile->native_language, 'audio_paths' => [], 'status' => 'in_progress']
@@ -55,7 +55,13 @@ class CandidateLanguageAssessmentController extends Controller
         foreach (self::SLOTS as $slot) {
             if ($request->hasFile($slot)) {
                 if (!empty($paths[$slot])) Storage::disk($disk)->delete($paths[$slot]);
-                $paths[$slot] = $request->file($slot)->store("candidate-assessments/{$profile->id}/{$slot}", $disk);
+                $storedPath = $request->file($slot)->store("candidate-assessments/{$profile->id}/{$slot}", $disk);
+                if ($storedPath) {
+                    $absolutePath = Storage::disk($disk)->path($storedPath);
+                    @chmod(dirname($absolutePath), 0700);
+                    @chmod($absolutePath, 0600);
+                }
+                $paths[$slot] = $storedPath;
             }
         }
         $complete = collect(self::SLOTS)->every(fn ($slot) => !empty($paths[$slot]));

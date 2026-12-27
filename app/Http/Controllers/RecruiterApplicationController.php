@@ -134,7 +134,9 @@ class RecruiterApplicationController extends Controller
         $document = $publication?->document;
 
         abort_unless($document, 404);
-        abort_unless(Storage::disk($document->anonymized_disk)->exists($document->anonymized_path), 404);
+        $privateDisk = config('talentmatch.private_cv_disk', 'local');
+        abort_unless($document->anonymized_disk === $privateDisk, 404);
+        app(\App\Services\PrivateLocalStorage::class)->assertFile($privateDisk, $document->anonymized_path, 404);
 
         DB::table('audit_logs')->insert([
             'actor_user_id' => $request->user()->id,
@@ -181,7 +183,7 @@ class RecruiterApplicationController extends Controller
         $path = ($assessment->audio_paths ?? [])[$slot] ?? null;
         abort_unless($path, 404);
         $disk = config('talentmatch.private_cv_disk', 'local');
-        abort_unless(config("filesystems.disks.{$disk}.driver") === 'local' && Storage::disk($disk)->exists($path), 404);
+        app(\App\Services\PrivateLocalStorage::class)->assertFile($disk, $path, 404);
         DB::table('audit_logs')->insert([
             'actor_user_id' => $request->user()->id, 'company_id' => $company->id,
             'action' => 'recruiter.language_assessment_audio_viewed',

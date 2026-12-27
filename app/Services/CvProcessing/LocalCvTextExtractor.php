@@ -69,7 +69,18 @@ class LocalCvTextExtractor
         }
 
         try {
-            $xml = $zip->getFromName('word/document.xml');
+            $documentIndex = $zip->locateName('word/document.xml');
+            if ($documentIndex === false) {
+                throw new RuntimeException('docx_content_missing_or_too_large');
+            }
+
+            // Inspect the uncompressed size before allocating the XML in memory.
+            $documentStat = $zip->statIndex($documentIndex);
+            if (($documentStat['size'] ?? PHP_INT_MAX) > 10 * 1024 * 1024) {
+                throw new RuntimeException('docx_content_missing_or_too_large');
+            }
+
+            $xml = $zip->getFromIndex($documentIndex);
             if ($xml === false || strlen($xml) > 10 * 1024 * 1024) {
                 throw new RuntimeException('docx_content_missing_or_too_large');
             }

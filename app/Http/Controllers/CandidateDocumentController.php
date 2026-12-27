@@ -40,8 +40,7 @@ class CandidateDocumentController extends Controller
         abort_unless(in_array($extension, ['pdf', 'docx'], true), 422, 'Format de fichier non autorisé.');
 
         $disk = config('talentmatch.private_cv_disk', 'local');
-        abort_if($disk === 'public' || config("filesystems.disks.{$disk}.visibility") === 'public', 500, 'Le stockage des CV doit être strictement privé.');
-        abort_unless(config("filesystems.disks.{$disk}.driver") === 'local', 500, 'Le stockage des CV doit utiliser un disque privé local.');
+        app(\App\Services\PrivateLocalStorage::class)->assertDisk($disk, 500);
 
         $path = $file->storeAs(
             'candidate-cvs/' . $profile->id,
@@ -52,6 +51,10 @@ class CandidateDocumentController extends Controller
         if (!$path) {
             return back()->withErrors(['cv' => 'Le stockage privé est indisponible. Réessayez plus tard.']);
         }
+
+        $absolutePath = Storage::disk($disk)->path($path);
+        @chmod(dirname($absolutePath), 0700);
+        @chmod($absolutePath, 0600);
 
         $document = CandidateDocument::create([
             'candidate_profile_id' => $profile->id,
@@ -93,9 +96,11 @@ class CandidateDocumentController extends Controller
         $item = CandidateDocument::where('candidate_profile_id', $profile->id)
             ->where('document_type', 'cv')->findOrFail($document);
 
-        abort_unless(Storage::disk($item->original_disk)->exists($item->original_path), 404);
+        $privateDisk = config('talentmatch.private_cv_disk', 'local');
+        abort_unless($item->original_disk === $privateDisk, 404);
+        app(\App\Services\PrivateLocalStorage::class)->assertFile($privateDisk, $item->original_path, 404);
 
-        return Storage::disk($item->original_disk)->download(
+        return Storage::disk($privateDisk)->download(
             $item->original_path,
             $item->original_filename ?: 'mon-cv'
         );
