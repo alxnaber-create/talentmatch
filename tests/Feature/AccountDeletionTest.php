@@ -347,4 +347,30 @@ class AccountDeletionTest extends TestCase
         $this->assertGuest();
     }
 
+
+    public function test_detached_consent_evidence_is_purged_only_after_configured_retention_period(): void
+    {
+        $recordId = DB::table('privacy_consents')->insertGetId([
+            'candidate_profile_id' => null,
+            'purpose' => 'original_cv_sharing_after_recruiter_interest',
+            'policy_version' => '2.1',
+            'policy_text' => null,
+            'policy_hash' => hash('sha256', 'policy'),
+            'capture_ip_hash' => null,
+            'granted' => true,
+            'granted_at' => now()->subYears(2),
+            'capture_method' => 'web',
+            'created_at' => now()->subYears(2),
+            'updated_at' => now()->subYears(2),
+        ]);
+
+        config(['talentmatch.consent_evidence_retention_days' => null]);
+        $this->artisan('linktence:purge-detached-consents')->assertExitCode(1);
+        $this->assertDatabaseHas('privacy_consents', ['id' => $recordId]);
+
+        config(['talentmatch.consent_evidence_retention_days' => 30]);
+        $this->artisan('linktence:purge-detached-consents')->assertExitCode(0);
+        $this->assertDatabaseMissing('privacy_consents', ['id' => $recordId]);
+    }
+
 }
