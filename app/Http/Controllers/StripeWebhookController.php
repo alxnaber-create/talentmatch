@@ -49,14 +49,25 @@ class StripeWebhookController extends Controller
                 case 'customer.subscription.created':
                 case 'customer.subscription.updated':
                 case 'customer.subscription.deleted':
-                    $billing->syncStripeSubscription($object);
+                    $billing->syncStripeSubscription($object, isset($event['created']) ? (int) $event['created'] : null);
                     break;
 
                 case 'invoice.payment_failed':
                     $subscriptionId = $object['subscription'] ?? null;
                     if ($subscriptionId) {
-                        CompanySubscription::where('stripe_subscription_id', $subscriptionId)
-                            ->update(['status' => 'past_due']);
+                        $subscription = CompanySubscription::where('stripe_subscription_id', $subscriptionId)
+                            ->lockForUpdate()->first();
+                        $eventCreated = isset($event['created']) ? (int) $event['created'] : null;
+                        $lastEventCreated = $subscription?->metadata['stripe_event_created'] ?? null;
+
+                        if ($subscription && ($eventCreated === null || $lastEventCreated === null || $eventCreated >= (int) $lastEventCreated)) {
+                            $metadata = $subscription->metadata ?? [];
+                            $metadata['stripe_status'] = 'past_due';
+                            if ($eventCreated !== null) {
+                                $metadata['stripe_event_created'] = $eventCreated;
+                            }
+                            $subscription->update(['status' => 'past_due', 'metadata' => $metadata]);
+                        }
                     }
                     break;
             }
