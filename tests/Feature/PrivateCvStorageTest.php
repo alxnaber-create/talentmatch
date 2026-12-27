@@ -105,6 +105,38 @@ class PrivateCvStorageTest extends TestCase
         $this->assertDatabaseHas('candidate_documents', ['id' => $document->id]);
     }
 
+    public function test_candidate_cv_deletion_removes_original_and_anonymized_files(): void
+    {
+        Storage::fake('local');
+        config(['talentmatch.private_cv_disk' => 'local']);
+        [$user, $profile] = $this->candidate();
+        $original = 'candidate-cvs/' . $profile->id . '/original.pdf';
+        $anonymized = 'candidate-cvs/' . $profile->id . '/anonymized.pdf';
+        Storage::disk('local')->put($original, 'original candidate data');
+        Storage::disk('local')->put($anonymized, 'anonymized candidate data');
+
+        $document = CandidateDocument::create([
+            'candidate_profile_id' => $profile->id,
+            'document_type' => 'cv',
+            'original_disk' => 'local',
+            'original_path' => $original,
+            'anonymized_disk' => 'local',
+            'anonymized_path' => $anonymized,
+            'original_filename' => 'cv.pdf',
+            'mime_type' => 'application/pdf',
+            'size_bytes' => 23,
+            'processing_status' => 'approved',
+        ]);
+
+        $this->actingAs($user)
+            ->delete(route('candidate.documents.destroy', $document->id))
+            ->assertRedirect();
+
+        Storage::disk('local')->assertMissing($original);
+        Storage::disk('local')->assertMissing($anonymized);
+        $this->assertDatabaseMissing('candidate_documents', ['id' => $document->id]);
+    }
+
     public function test_private_storage_helper_rejects_a_root_inside_public_storage(): void
     {
         $root = storage_path('app/public/linktence-private-test');
