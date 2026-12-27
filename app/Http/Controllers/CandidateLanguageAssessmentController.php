@@ -80,7 +80,7 @@ class CandidateLanguageAssessmentController extends Controller
             'audio_submitted_at' => $complete ? now() : null,
             'status' => $complete ? 'audio_submitted' : 'in_progress',
         ]);
-        return back()->with('status', $complete ? 'Les six enregistrements ont été transmis.' : 'Enregistrements sauvegardés. Vous pouvez compléter les autres plus tard.');
+        return back()->with('status', $complete ? __('candidate.audio_complete') : __('candidate.audio_saved'));
     }
     public function startQuiz(Request $request): RedirectResponse
     {
@@ -146,7 +146,7 @@ class CandidateLanguageAssessmentController extends Controller
             'native_level' => $level($scores['native']),
             'status' => 'completed',
         ]);
-        return redirect()->route('candidate.assessments.language')->with('status', 'Quiz terminé. Les résultats sont indicatifs et doivent être interprétés avec les enregistrements et une revue humaine.');
+        return redirect()->route('candidate.assessments.language')->with('status', __('candidate.quiz_completed'));
     }
 
     private function quizForView(CandidateLanguageAssessment $assessment): array
