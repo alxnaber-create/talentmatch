@@ -1,15 +1,15 @@
 <?php
 
-use Illuminate\\Support\\Facades\\Artisan;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Facades\\Schedule;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schedule;
 
 Artisan::command('linktence:about', function () {
     $this->info('Linktence — multilingual recruitment ATS');
 })->purpose('Display Linktence project information');
 
 Artisan::command('linktence:retry-account-deletions', function () {
-    $completed = app(\\App\\Services\\AccountDeletionService::class)->retryPending();
+    $completed = app(\App\Services\AccountDeletionService::class)->retryPending();
     $this->info("{$completed} account deletion cleanup record(s) completed.");
 })->purpose('Retry pending private-file cleanup after account deletion');
 
