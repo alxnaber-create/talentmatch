@@ -16,6 +16,7 @@ class AccountDeletionController extends Controller
     public function show(Request $request): View
     {
         $user = $request->user();
+        abort_unless(in_array($user->account_type, ['candidate', 'recruiter'], true), 403, 'La suppression d’un compte administrateur doit être traitée par une procédure distincte.');
         $companies = Company::query()
             ->where('created_by', $user->id)->where('status', '!=', 'closed')
             ->with(['members' => fn ($query) => $query->where('status', 'active')->with('user'), 'subscription'])
@@ -26,6 +27,7 @@ class AccountDeletionController extends Controller
 
     public function transferOwnership(Request $request, int $company): RedirectResponse
     {
+        abort_unless($request->user()->account_type === 'recruiter', 403);
         $data = $request->validate([
             'current_password' => ['required', 'current_password'],
             'successor_user_id' => ['required', 'integer', 'different:'.(string) $request->user()->id],
@@ -73,6 +75,7 @@ class AccountDeletionController extends Controller
 
     public function closeCompany(Request $request, int $company): RedirectResponse
     {
+        abort_unless($request->user()->account_type === 'recruiter', 403);
         $request->validate(['current_password' => ['required', 'current_password']]);
         DB::transaction(function () use ($request, $company) {
             $item = Company::query()->whereKey($company)->lockForUpdate()->firstOrFail();
@@ -115,6 +118,7 @@ class AccountDeletionController extends Controller
 
     public function destroy(Request $request, AccountDeletionService $deletions): RedirectResponse
     {
+        abort_unless(in_array($request->user()->account_type, ['candidate', 'recruiter'], true), 403, 'La suppression d’un compte administrateur doit être traitée par une procédure distincte.');
         $request->validate(['current_password' => ['required', 'current_password']]);
         abort_if(Company::query()->where('created_by', $request->user()->id)->where('status', '!=', 'closed')->exists(), 409,
             'Transférez ou fermez chaque entreprise dont vous êtes propriétaire avant de supprimer votre compte.');
