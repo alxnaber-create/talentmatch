@@ -22,7 +22,7 @@ class CompanyOwnershipTransferRequested extends Mailable
 
     public function envelope(): Envelope
     {
-        $recipientLocale = in_array($this->locale, ['fr', 'en', 'de', 'es'], true) ? $this->locale : 'fr';
+        $recipientLocale = in_array($this->recipientLocale, ['fr', 'en', 'de', 'es'], true) ? $this->recipientLocale : 'fr';
 
         return new Envelope(
             subject: __('notifications.transfer_subject', ['company' => $this->companyName], $recipientLocale),
@@ -33,7 +33,7 @@ class CompanyOwnershipTransferRequested extends Mailable
     {
         return new Content(
             text: 'emails.company-ownership-transfer',
-            with: ['locale' => in_array($this->locale, ['fr', 'en', 'de', 'es'], true) ? $this->locale : 'fr'],
+            with: ['locale' => in_array($this->recipientLocale, ['fr', 'en', 'de', 'es'], true) ? $this->recipientLocale : 'fr'],
         );
     }
 }
