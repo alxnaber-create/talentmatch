@@ -74,7 +74,8 @@ class AccountDeletionController extends Controller
             Mail::to($successor->email)->send(new CompanyOwnershipTransferRequested(
                 $companyItem->name,
                 $request->user()->name,
-                $confirmationUrl
+                $confirmationUrl,
+                in_array($successor->preferred_locale, ['fr', 'en', 'de', 'es'], true) ? $successor->preferred_locale : 'fr'
             ));
         } catch (\Throwable) {
             DB::table('company_ownership_transfer_requests')->where('id', $requestId)->delete();
