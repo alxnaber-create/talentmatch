@@ -54,14 +54,23 @@ class CandidateLanguageAssessmentController extends Controller
         $paths = $assessment->audio_paths ?? [];
         foreach (self::SLOTS as $slot) {
             if ($request->hasFile($slot)) {
-                if (!empty($paths[$slot])) Storage::disk($disk)->delete($paths[$slot]);
+                $previousPath = $paths[$slot] ?? null;
                 $storedPath = $request->file($slot)->store("candidate-assessments/{$profile->id}/{$slot}", $disk);
+
+                // Keep the previous recording until the replacement has been
+                // stored successfully; a failed write must not erase a valid
+                // candidate submission.
                 if ($storedPath) {
                     $absolutePath = Storage::disk($disk)->path($storedPath);
                     @chmod(dirname($absolutePath), 0700);
                     @chmod($absolutePath, 0600);
+                    app(\\App\\Services\\PrivateLocalStorage::class)->assertFile($disk, $storedPath, 500);
+                    $paths[$slot] = $storedPath;
+
+                    if (is_string($previousPath) && $previousPath !== '' && $previousPath !== $storedPath) {
+                        Storage::disk($disk)->delete($previousPath);
+                    }
                 }
-                $paths[$slot] = $storedPath;
             }
         }
         $complete = collect(self::SLOTS)->every(fn ($slot) => !empty($paths[$slot]));
