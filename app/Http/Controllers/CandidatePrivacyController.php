@@ -1,11 +1,11 @@
 <?php
 
-namespace App\\Http\\Controllers;
+namespace App\Http\Controllers;
 
-use App\\Models\\PrivacyConsent;
-use App\\Services\\CvSharingService;
-use Illuminate\\Http\\RedirectResponse;
-use Illuminate\\Http\\Request;
+use App\Models\PrivacyConsent;
+use App\Services\CvSharingService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 
 class CandidatePrivacyController extends Controller
 {
