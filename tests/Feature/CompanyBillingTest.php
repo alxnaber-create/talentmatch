@@ -117,6 +117,35 @@ class CompanyBillingTest extends TestCase
         });
     }
 
+    public function test_checkout_idempotency_scope_changes_when_the_configured_stripe_price_changes(): void
+    {
+        $this->configureStripe();
+        [$owner] = $this->companyWithOwner('checkout-price-change');
+
+        Http::fake([
+            'https://api.stripe.com/v1/checkout/sessions' => Http::sequence()
+                ->push(['id' => 'cs_test_first', 'url' => 'https://checkout.stripe.com/c/pay/cs_test_first'])
+                ->push(['id' => 'cs_test_second', 'url' => 'https://checkout.stripe.com/c/pay/cs_test_second']),
+        ]);
+
+        $this->actingAs($owner)->post(route('recruiter.billing.checkout'), [
+            'plan' => 'growth', 'interval' => 'monthly',
+        ])->assertRedirect('https://checkout.stripe.com/c/pay/cs_test_first');
+
+        config(['talentmatch.billing.price_ids.growth.monthly' => 'price_growth_monthly_revised']);
+
+        $this->actingAs($owner)->post(route('recruiter.billing.checkout'), [
+            'plan' => 'growth', 'interval' => 'monthly',
+        ])->assertRedirect('https://checkout.stripe.com/c/pay/cs_test_second');
+
+        $idempotencyKeys = Http::recorded()
+            ->map(fn ($recorded) => $recorded[0]->header('Idempotency-Key')[0] ?? null)
+            ->values();
+
+        $this->assertCount(2, $idempotencyKeys);
+        $this->assertNotSame($idempotencyKeys[0], $idempotencyKeys[1]);
+    }
+
     public function test_free_plan_enforces_one_active_offer(): void
     {
         [$owner, $company] = $this->companyWithOwner('free-limit');
