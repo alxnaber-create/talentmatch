@@ -67,10 +67,13 @@ class AccountDeletionTest extends TestCase
 
         $original = 'candidate-cvs/'.$profile->id.'/original.docx';
         $anonymized = 'candidate-cvs/'.$profile->id.'/anonymized.docx';
-        $audio = 'candidate-assessments/'.$profile->id.'/english_intro/audio.mp3';
+        $audioPaths = [];
+        foreach (['english_intro', 'english_scenario', 'english_argument', 'native_intro', 'native_scenario', 'native_argument'] as $slot) {
+            $audioPaths[$slot] = 'candidate-assessments/'.$profile->id.'/'.$slot.'/audio.mp3';
+            Storage::disk('local')->put($audioPaths[$slot], 'audio-'.$slot);
+        }
         Storage::disk('local')->put($original, 'original');
         Storage::disk('local')->put($anonymized, 'anonymized');
-        Storage::disk('local')->put($audio, 'audio');
 
         $documentId = DB::table('candidate_documents')->insertGetId([
             'candidate_profile_id' => $profile->id, 'document_type' => 'cv',
@@ -104,7 +107,7 @@ class AccountDeletionTest extends TestCase
         ]);
         DB::table('candidate_language_assessments')->insert([
             'candidate_profile_id' => $profile->id, 'native_language' => 'fr',
-            'audio_paths' => json_encode(['english_intro' => $audio]),
+            'audio_paths' => json_encode($audioPaths),
             'status' => 'audio_submitted', 'created_at' => now(), 'updated_at' => now(),
         ]);
         DB::table('privacy_consents')->insert([
@@ -141,7 +144,7 @@ class AccountDeletionTest extends TestCase
         $this->assertDatabaseHas('account_deletion_records', ['user_id' => null, 'account_type' => 'candidate', 'status' => 'completed']);
         Storage::disk('local')->assertMissing($original);
         Storage::disk('local')->assertMissing($anonymized);
-        Storage::disk('local')->assertMissing($audio);
+        foreach ($audioPaths as $audioPath) {\n            Storage::disk('local')->assertMissing($audioPath);\n        }
         Storage::disk('public')->assertMissing($legacyPublicPath);
     }
 
