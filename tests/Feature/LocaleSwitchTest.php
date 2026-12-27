@@ -38,6 +38,6 @@ class LocaleSwitchTest extends TestCase
             ->assertRedirect('/candidat/tableau-de-bord');
 
         $this->assertSame('de', $user->fresh()->preferred_locale);
-        $this->get('/connexion')->assertOk()->assertSee('Öffnen Sie Ihren Linktence-Bereich.');
+        $this->get('/')->assertOk()->assertSee('Die Recruiting-Plattform, die Talente mit den passenden Chancen verbindet.');
     }
 }
