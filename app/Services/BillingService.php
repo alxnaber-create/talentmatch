@@ -140,6 +140,7 @@ class BillingService
             $company->id,
             $plan,
             $interval,
+            $priceId,
         ]);
         $idempotencyKey = 'linktence-checkout-' . hash_hmac(
             'sha256',
@@ -210,14 +211,19 @@ class BillingService
         return false;
     }
 
-    public function syncStripeSubscription(array $stripeSubscription): void
+    public function syncStripeSubscription(array $stripeSubscription, ?int $eventCreated = null): void
     {
         $companyId = (int) ($stripeSubscription['metadata']['company_id'] ?? 0);
         $plan = (string) ($stripeSubscription['metadata']['plan'] ?? '');
         $interval = (string) ($stripeSubscription['metadata']['billing_interval'] ?? '');
         $company = Company::find($companyId);
 
-        if (!$company || !isset(config('talentmatch.billing.plans')[$plan]) || $plan === 'free') {
+        if (
+            !$company
+            || !isset(config('talentmatch.billing.plans')[$plan])
+            || $plan === 'free'
+            || !in_array($interval, ['monthly', 'yearly'], true)
+        ) {
             return;
         }
 
@@ -228,7 +234,15 @@ class BillingService
         }
 
         $incomingSubscriptionId = (string) ($stripeSubscription['id'] ?? '');
-        $currentSubscription = CompanySubscription::where('company_id', $company->id)->first();
+        if ($incomingSubscriptionId === '') {
+            return;
+        }
+        Company::query()->whereKey($company->id)->lockForUpdate()->firstOrFail();
+        $currentSubscription = CompanySubscription::where('company_id', $company->id)->lockForUpdate()->first();
+        $lastEventCreated = $currentSubscription?->metadata['stripe_event_created'] ?? null;
+        if ($eventCreated !== null && $lastEventCreated !== null && $eventCreated < (int) $lastEventCreated) {
+            return;
+        }
         if (
             $currentSubscription
             && $currentSubscription->stripe_subscription_id
@@ -244,6 +258,12 @@ class BillingService
         $trialEnd = $stripeSubscription['trial_end'] ?? null;
         $canceledAt = $stripeSubscription['canceled_at'] ?? null;
 
+        $metadata = $currentSubscription?->metadata ?? [];
+        $metadata['stripe_status'] = $status;
+        if ($eventCreated !== null) {
+            $metadata['stripe_event_created'] = $eventCreated;
+        }
+
         CompanySubscription::updateOrCreate(
             ['company_id' => $company->id],
             [
@@ -258,7 +278,7 @@ class BillingService
                 'current_period_ends_at' => $periodEnd ? now()->setTimestamp($periodEnd) : null,
                 'cancel_at_period_end' => (bool) ($stripeSubscription['cancel_at_period_end'] ?? false),
                 'canceled_at' => $canceledAt ? now()->setTimestamp($canceledAt) : null,
-                'metadata' => ['stripe_status' => $status],
+                'metadata' => $metadata,
             ]
         );
     }

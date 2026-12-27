@@ -116,4 +116,23 @@ class DeterministicMatchingTest extends TestCase
         $this->assertDatabaseHas('job_requirements', ['job_offer_id' => $offer->id, 'category' => 'language', 'name' => 'fr', 'minimum_level' => 'C1', 'weight' => 4]);
     }
 
+
+    public function test_declared_native_language_is_not_assumed_to_be_a_certified_cefr_level(): void
+    {
+        $application = $this->application();
+        JobRequirement::create([
+            'job_offer_id' => $application->job_offer_id,
+            'category' => 'language',
+            'name' => 'fr',
+            'importance' => 'required',
+            'weight' => 5,
+            'minimum_level' => 'C1',
+        ]);
+
+        $scorecard = app(DeterministicMatchingService::class)->calculate($application);
+
+        $this->assertSame('unverified', $scorecard->breakdown[0]['status']);
+        $this->assertStringContainsString('Langue maternelle déclarée', $scorecard->breakdown[0]['evidence']);
+    }
+
 }

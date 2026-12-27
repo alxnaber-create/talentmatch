@@ -203,6 +203,7 @@ class AccountDeletionTest extends TestCase
 
         $owner = $this->user('Owner', 'owner-delete@example.test');
         $successor = $this->user('Successor', 'successor@example.test');
+        $successor->update(['preferred_locale' => 'de']);
         $company = Company::create([
             'name' => 'Transfer Co', 'slug' => 'transfer-co',
             'status' => 'verified', 'created_by' => $owner->id,
@@ -242,6 +243,8 @@ class AccountDeletionTest extends TestCase
 
         $sentMail = Mail::sent(CompanyOwnershipTransferRequested::class);
         $this->assertCount(1, $sentMail);
+        $this->assertSame('de', $sentMail->first()->recipientLocale);
+        $this->assertSame('Bestätigung der Unternehmensübertragung - Transfer Co', $sentMail->first()->envelope()->subject);
         $confirmationUrl = $sentMail->first()->confirmationUrl;
 
         $this->actingAs($successor)->get($confirmationUrl)
@@ -422,6 +425,50 @@ class AccountDeletionTest extends TestCase
             'processing_started_at' => null,
         ]);
         Storage::disk('local')->assertMissing($path);
+    }
+
+    public function test_account_cleanup_does_not_follow_symlinks_outside_private_storage(): void
+    {
+        $root = storage_path('app/linktence-delete-private-root');
+        $outside = storage_path('app/linktence-delete-outside.txt');
+        if (!is_dir($root)) mkdir($root, 0700, true);
+        file_put_contents($outside, 'must not be deleted');
+        $link = $root . DIRECTORY_SEPARATOR . 'linked-secret.txt';
+
+        if (!@symlink($outside, $link)) {
+            @unlink($outside);
+            @rmdir($root);
+            $this->markTestSkipped('Symlinks are unavailable in this test environment.');
+        }
+
+        config(['filesystems.disks.cleanup_symlink_test' => [
+            'driver' => 'local',
+            'root' => $root,
+            'serve' => false,
+            'throw' => false,
+        ]]);
+
+        $recordId = DB::table('account_deletion_records')->insertGetId([
+            'user_id' => null,
+            'account_type' => 'candidate',
+            'status' => 'pending',
+            'file_paths' => json_encode([['disk' => 'cleanup_symlink_test', 'path' => 'linked-secret.txt']]),
+            'requested_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        try {
+            $completed = app(\App\Services\AccountDeletionService::class)->retryPending();
+            $this->assertSame(0, $completed);
+            $this->assertDatabaseHas('account_deletion_records', ['id' => $recordId, 'status' => 'pending']);
+            $this->assertFileExists($outside);
+            $this->assertSame('must not be deleted', file_get_contents($outside));
+        } finally {
+            @unlink($link);
+            @unlink($outside);
+            @rmdir($root);
+        }
     }
 
     public function test_remote_storage_reference_stays_pending_for_manual_or_adapter_cleanup(): void

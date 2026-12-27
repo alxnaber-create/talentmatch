@@ -56,6 +56,29 @@ class PrivateLocalStorage
     public function assertFile(string $disk, string $path, int $status = 404): void
     {
         $this->assertDisk($disk, $status);
-        abort_unless(Storage::disk($disk)->exists($path), $status);
+
+        // Reject traversal and absolute paths before asking the filesystem to
+        // resolve the requested file. realpath also prevents symlinks inside
+        // the private root from exposing files outside that root.
+        abort_if(
+            $path === ''
+            || str_contains($path, "\0")
+            || str_starts_with($path, '/')
+            || str_starts_with($path, '\\\\')
+            || preg_match('/(^|[\\\\\/])\\.\\.?([\\\\\/]|$)/', $path),
+            $status
+        );
+
+        $storage = Storage::disk($disk);
+        $root = realpath($storage->path(''));
+        $file = realpath($storage->path($path));
+
+        abort_unless(
+            $root !== false
+            && $file !== false
+            && is_file($file)
+            && str_starts_with($file, rtrim($root, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR),
+            $status
+        );
     }
 }

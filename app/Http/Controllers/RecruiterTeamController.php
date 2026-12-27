@@ -39,8 +39,10 @@ class RecruiterTeamController extends Controller
     private function sendInvitation(CompanyInvitation $invitation, string $token): void
     {
         $url = $this->invitationUrl($token);
-        Mail::raw("Vous êtes invité à rejoindre l’équipe {$invitation->company->name} sur TalentMatch. Connectez-vous avec cette adresse e-mail puis acceptez l’invitation : {$url}\n\nCe lien expire dans 7 jours.", function ($message) use ($invitation) {
-            $message->to($invitation->email)->subject('Invitation à rejoindre ' . $invitation->company->name . ' sur TalentMatch');
+        $locale = User::query()->whereRaw('LOWER(email) = ?', [mb_strtolower($invitation->email)])->value('preferred_locale') ?: 'fr';
+        $locale = in_array($locale, ['fr', 'en', 'de', 'es'], true) ? $locale : 'fr';
+        Mail::raw(__('notifications.team_invite_body', ['company' => $invitation->company->name, 'url' => $url], $locale), function ($message) use ($invitation, $locale) {
+            $message->to($invitation->email)->subject(__('notifications.team_invite_subject', ['company' => $invitation->company->name], $locale));
         });
     }
 
@@ -110,6 +112,7 @@ class RecruiterTeamController extends Controller
         $invitation = CompanyInvitation::where('token_hash', hash('sha256', $token))->firstOrFail();
         abort_if($invitation->accepted_at || $invitation->revoked_at || $invitation->expires_at->isPast(), 410, 'Cette invitation n’est plus valide.');
         abort_unless(mb_strtolower($request->user()->email) === mb_strtolower($invitation->email), 403, 'Cette invitation a été envoyée à une autre adresse e-mail.');
+        abort_unless($invitation->company->status === 'verified', 409, 'Cette entreprise n’accepte actuellement aucune nouvelle adhésion.');
         return view('recruiter.team.accept', compact('invitation', 'token'));
     }
 
@@ -123,7 +126,9 @@ class RecruiterTeamController extends Controller
         DB::transaction(function () use ($request, $invitation, $billing) {
             $lockedInvitation = CompanyInvitation::whereKey($invitation->id)->lockForUpdate()->firstOrFail();
             abort_if($lockedInvitation->accepted_at || $lockedInvitation->revoked_at || $lockedInvitation->expires_at->isPast(), 410, 'Cette invitation n’est plus valide.');
-            $billing->assertCanAcceptInvitation($lockedInvitation->company);
+            $company = $lockedInvitation->company;
+            abort_unless($company->status === 'verified', 409, 'Cette entreprise n’accepte actuellement aucune nouvelle adhésion.');
+            $billing->assertCanAcceptInvitation($company);
             $member = CompanyMember::firstOrNew([
                 'company_id' => $lockedInvitation->company_id,
                 'user_id' => $request->user()->id,

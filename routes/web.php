@@ -26,6 +26,17 @@ use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'welcome')->name('home');
 
+Route::post('/langue/{locale}', function (Request $request, string $locale) {
+    abort_unless(in_array($locale, ['fr', 'en', 'de', 'es'], true), 404);
+
+    $request->session()->put('locale', $locale);
+    if ($request->user()) {
+        $request->user()->forceFill(['preferred_locale' => $locale])->save();
+    }
+
+    return redirect()->route('home');
+})->middleware('throttle:30,1')->name('locale.switch');
+
 Route::post('/stripe/webhook', StripeWebhookController::class)->name('stripe.webhook');
 
 Route::middleware('guest')->group(function () {

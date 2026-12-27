@@ -119,6 +119,7 @@ class CandidateCvSharingWorkflowTest extends TestCase
 
     public function test_grant_expires_after_seven_days(): void
     {
+        Notification::fake();
         [$company, $recruiter, $profile, $application] = $this->fixture(true);
         app(CvSharingService::class)->registerInterest($application, $company->id, $recruiter->id);
 
@@ -128,8 +129,60 @@ class CandidateCvSharingWorkflowTest extends TestCase
         $response->assertForbidden();
     }
 
+    public function test_original_cv_grant_must_match_the_application_candidate_profile(): void
+    {
+        Notification::fake();
+        [$company, $recruiter, $profile, $application] = $this->fixture(true);
+        app(CvSharingService::class)->registerInterest($application, $company->id, $recruiter->id);
+
+        $otherUser = User::create([
+            'name' => 'Other Candidate',
+            'email' => 'other-candidate-grant@example.test',
+            'password' => 'password',
+            'account_type' => 'candidate',
+        ]);
+        $otherProfile = CandidateProfile::create([
+            'user_id' => $otherUser->id,
+            'public_id' => 'FR654321',
+            'native_language' => 'fr',
+            'visibility' => 'private',
+        ]);
+
+        DB::table('candidate_cv_access_grants')
+            ->where('application_id', $application->id)
+            ->update(['candidate_profile_id' => $otherProfile->id]);
+
+        $this->actingAs($recruiter)
+            ->get(route('recruiter.applications.cv-original', $application->id))
+            ->assertForbidden();
+    }
+
+    public function test_recruiter_cannot_register_interest_in_a_withdrawn_application(): void
+    {
+        [$company, $recruiter, $profile, $application] = $this->fixture(true);
+        $application->update(['status' => 'withdrawn', 'withdrawn_at' => now()]);
+
+        $this->actingAs($recruiter)
+            ->post(route('recruiter.applications.interest', $application->id))
+            ->assertNotFound();
+
+        $this->assertDatabaseMissing('recruiter_interests', ['application_id' => $application->id]);
+    }
+
+    public function test_recruiter_cannot_download_original_cv_for_a_withdrawn_application(): void
+    {
+        [$company, $recruiter, $profile, $application] = $this->fixture(true);
+        app(CvSharingService::class)->registerInterest($application, $company->id, $recruiter->id);
+        $application->update(['status' => 'withdrawn', 'withdrawn_at' => now()]);
+
+        $this->actingAs($recruiter)
+            ->get(route('recruiter.applications.cv-original', $application->id))
+            ->assertNotFound();
+    }
+
     public function test_withdrawing_consent_revokes_active_grants_and_blocks_download(): void
     {
+        Notification::fake();
         [$company, $recruiter, $profile, $application] = $this->fixture(true);
         $service = app(CvSharingService::class);
         $service->registerInterest($application, $company->id, $recruiter->id);
@@ -150,6 +203,7 @@ class CandidateCvSharingWorkflowTest extends TestCase
 
     public function test_withdrawing_application_revokes_its_original_cv_grant(): void
     {
+        Notification::fake();
         [$company, $recruiter, $profile, $application] = $this->fixture(true);
         app(CvSharingService::class)->registerInterest($application, $company->id, $recruiter->id);
 
@@ -161,7 +215,7 @@ class CandidateCvSharingWorkflowTest extends TestCase
         $this->assertNotNull($grant->revoked_at);
         $this->actingAs($recruiter)
             ->get(route('recruiter.applications.cv-original', $application->id))
-            ->assertForbidden();
+            ->assertNotFound();
     }
 
     public function test_anonymized_cv_is_downloadable_only_when_published_for_that_exact_application(): void
@@ -355,6 +409,25 @@ class CandidateCvSharingWorkflowTest extends TestCase
         $this->assertDatabaseMissing('privacy_consents', [
             'candidate_profile_id' => $profile->id,
             'purpose' => CvSharingService::PURPOSE,
+        ]);
+    }
+
+
+    public function test_original_cv_sharing_notification_uses_candidate_preferred_locale(): void
+    {
+        Notification::fake();
+        [$company, $recruiter, $profile, $application] = $this->fixture(true);
+        $profile->user->update(['preferred_locale' => 'de']);
+
+        app(CvSharingService::class)->registerInterest($application, $company->id, $recruiter->id);
+
+        Notification::assertSentOnDemand(OriginalCvSharedNotification::class, function ($notification, $channels) {
+            return in_array('mail', $channels, true) && $notification->recipientLocale === 'de';
+        });
+        $this->assertDatabaseHas('candidate_notifications', [
+            'candidate_profile_id' => $profile->id,
+            'type' => 'original_cv_shared',
+            'title' => 'Ihr Original-Lebenslauf wurde freigegeben',
         ]);
     }
 

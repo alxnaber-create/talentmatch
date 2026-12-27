@@ -126,6 +126,8 @@ class RecruiterApplicationController extends Controller
             ->where('company_id', $company->id)
             ->whereNull('revoked_at')
             ->whereHas('document', fn ($query) => $query
+                ->where('candidate_profile_id', $item->candidate_profile_id)
+                ->where('document_type', 'cv')
                 ->where('processing_status', 'approved')
                 ->whereNotNull('anonymized_disk')
                 ->whereNotNull('anonymized_path'))
@@ -159,7 +161,12 @@ class RecruiterApplicationController extends Controller
     public function registerInterest(Request $request, int $application, CvSharingService $sharing): RedirectResponse
     {
         $company = $this->companyFor($request);
-        $item = Application::whereNotNull('candidate_profile_id')->whereHas('jobOffer', fn ($q) => $q->where('company_id', $company->id))->findOrFail($application);
+        $item = Application::query()
+            ->whereNotNull('candidate_profile_id')
+            ->whereNull('withdrawn_at')
+            ->where('status', '!=', 'withdrawn')
+            ->whereHas('jobOffer', fn ($q) => $q->where('company_id', $company->id))
+            ->findOrFail($application);
         $granted = $sharing->registerInterest($item, $company->id, $request->user()->id);
         return back()->with('status', $granted
             ? 'Intérêt enregistré. Le CV original est accessible temporairement selon votre autorisation.'
@@ -169,7 +176,12 @@ class RecruiterApplicationController extends Controller
     public function downloadOriginalCv(Request $request, int $application, CvSharingService $sharing): StreamedResponse
     {
         $company = $this->companyFor($request);
-        $item = Application::whereNotNull('candidate_profile_id')->whereHas('jobOffer', fn ($q) => $q->where('company_id', $company->id))->findOrFail($application);
+        $item = Application::query()
+            ->whereNotNull('candidate_profile_id')
+            ->whereNull('withdrawn_at')
+            ->where('status', '!=', 'withdrawn')
+            ->whereHas('jobOffer', fn ($q) => $q->where('company_id', $company->id))
+            ->findOrFail($application);
         return $sharing->downloadOriginal($item, $company->id, $request->user()->id);
     }
 
@@ -246,7 +258,10 @@ class RecruiterApplicationController extends Controller
         ]);
 
         DB::transaction(function () use ($request, $company, $application, $data) {
-            $item = Application::whereNotNull('candidate_profile_id')->whereHas('jobOffer', fn ($q) => $q->where('company_id', $company->id))
+            $item = Application::whereNotNull('candidate_profile_id')
+                ->whereNull('withdrawn_at')
+                ->where('status', '!=', 'withdrawn')
+                ->whereHas('jobOffer', fn ($q) => $q->where('company_id', $company->id))
                 ->lockForUpdate()->findOrFail($application);
             abort_unless(in_array($item->status, ['submitted', 'under_review', 'shortlisted'], true), 422, 'Cette candidature ne peut plus être modifiée.');
             $from = $item->status;

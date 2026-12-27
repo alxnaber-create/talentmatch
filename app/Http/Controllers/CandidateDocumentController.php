@@ -87,7 +87,7 @@ class CandidateDocumentController extends Controller
         ]);
 
         return redirect()->route('candidate.documents.index')
-            ->with('status', 'CV reçu et stocké dans un espace privé. Il reste en attente de contrôle et n’est pas visible des recruteurs.');
+            ->with('status', __('candidate.cv_received'));
     }
 
     public function download(Request $request, int $document): StreamedResponse
@@ -112,9 +112,31 @@ class CandidateDocumentController extends Controller
         $item = CandidateDocument::where('candidate_profile_id', $profile->id)
             ->where('document_type', 'cv')->findOrFail($document);
 
-        $disk = Storage::disk($item->original_disk);
-        if ($disk->exists($item->original_path) && !$disk->delete($item->original_path)) {
-            return back()->withErrors(['cv' => 'La suppression du fichier a échoué. Réessayez plus tard.']);
+        $privateDisk = config('talentmatch.private_cv_disk', 'local');
+        $storage = app(\App\Services\PrivateLocalStorage::class);
+        $storage->assertDisk($privateDisk, 404);
+
+        // Delete both the original and any generated anonymized derivative.
+        // Removing the database row alone would leave personal data orphaned
+        // in private storage after the candidate requests deletion.
+        $fileReferences = [
+            [$item->original_disk, $item->original_path],
+            [$item->anonymized_disk, $item->anonymized_path],
+        ];
+
+        foreach ($fileReferences as [$diskName, $path]) {
+            if (!filled($diskName) || !filled($path)) {
+                continue;
+            }
+
+            abort_unless($diskName === $privateDisk, 404);
+            $disk = Storage::disk($diskName);
+            if ($disk->exists($path)) {
+                $storage->assertFile($diskName, $path, 404);
+                if (!$disk->delete($path)) {
+                    return back()->withErrors(['cv' => 'La suppression du fichier a échoué. Réessayez plus tard.']);
+                }
+            }
         }
 
         DB::transaction(function () use ($request, $item) {
@@ -135,6 +157,6 @@ class CandidateDocumentController extends Controller
             $item->delete();
         });
 
-        return back()->with('status', 'Le CV a été supprimé de votre espace TalentMatch.');
+        return back()->with('status', 'Le CV a été supprimé de votre espace Linktence.');
     }
 }

@@ -173,6 +173,19 @@ class RecruiterTeamManagementTest extends TestCase
         $this->assertDatabaseMissing('company_members', ['company_id' => $company->id, 'user_id' => $wrongAccount->id]);
     }
 
+    public function test_invitation_cannot_be_accepted_when_company_is_not_verified(): void
+    {
+        [$owner, $company] = $this->companyAndOwner();
+        $invitee = $this->invitee();
+        $this->invitation($company, $owner, $invitee->email);
+        $company->update(['status' => 'suspended']);
+
+        $this->actingAs($invitee)->get(route('recruiter.team.invitation', 'secret-token'))->assertStatus(409);
+        $this->actingAs($invitee)->post(route('recruiter.team.accept', 'secret-token'))->assertStatus(409);
+
+        $this->assertDatabaseMissing('company_members', ['company_id' => $company->id, 'user_id' => $invitee->id]);
+    }
+
     public function test_expired_invitation_cannot_be_viewed_or_accepted(): void
     {
         [$owner, $company] = $this->companyAndOwner();
