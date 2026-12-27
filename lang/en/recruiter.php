@@ -127,4 +127,9 @@ return [
     'save' => 'Save',
     'withdrawn_notice' => 'Application anonymized at the candidate\\'s request. Recruitment history is retained without a link to the profile and without access to their documents.',
     'no_applications_received' => 'No applications received yet.',
+    'draft' => 'Draft',
+    'pending_review' => 'Pending review',
+    'published' => 'Published',
+    'paused' => 'Paused',
+    'closed' => 'Closed',
 ];
