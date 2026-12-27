@@ -127,4 +127,9 @@ return [
     'save' => 'Guardar',
     'withdrawn_notice' => 'Candidatura anonimizada a petición del candidato. El historial de selección se conserva sin vínculo con su perfil ni acceso a sus documentos.',
     'no_applications_received' => 'Todavía no se han recibido candidaturas.',
+    'draft' => 'Borrador',
+    'pending_review' => 'Pendiente de revisión',
+    'published' => 'Publicada',
+    'paused' => 'Pausada',
+    'closed' => 'Cerrada',
 ];
