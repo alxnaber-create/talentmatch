@@ -100,7 +100,7 @@ class CompanyBillingTest extends TestCase
         ])->assertRedirect('https://checkout.stripe.com/c/pay/cs_test_123');
 
         $idempotencyKeys = Http::recorded()
-            ->map(fn ($recorded) => $recorded->request->header('Idempotency-Key')[0] ?? null)
+            ->map(fn ($recorded) => $recorded[0]->header('Idempotency-Key')[0] ?? null)
             ->unique()
             ->values();
         $this->assertCount(1, $idempotencyKeys);
