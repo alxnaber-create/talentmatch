@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>@yield('title', 'Linktence') · Linktence</title>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>@yield('title', 'Linktence') · Linktence</title>
 <style>
 :root {
     color-scheme: light;
@@ -69,8 +69,8 @@ input[type=checkbox], input[type=radio] { width: 18px; height: 18px; accent-colo
     text-align: center; cursor: pointer; text-decoration: none;
 }
 .btn:hover { background: var(--brand-strong); color: #fff; }
-.btn.secondary { background: var(--brand-soft); color: var(--brand-strong); }
-.btn.secondary:hover { background: #e0e7ff; }
+.btn.secondary, .btn.btn-secondary { background: var(--brand-soft); color: var(--brand-strong); }
+.btn.secondary:hover, .btn.btn-secondary:hover { background: #e0e7ff; }
 .btn.full { width: 100%; }
 .error { color: var(--danger-ink); font-size: 13px; margin-top: 5px; }
 .alert { padding: 12px 15px; border-radius: 10px; background: var(--success-bg); color: var(--success-ink); margin-bottom: 18px; }
