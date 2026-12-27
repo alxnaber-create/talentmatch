@@ -4,7 +4,7 @@
 <div class="card">
     <span class="pill">Espace candidat</span>
     <h1 style="margin-top:14px">Offres d'emploi</h1>
-    <p class="muted">Découvrez les opportunités publiées par les entreprises vérifiées de TalentMatch.</p>
+    <p class="muted">Découvrez les opportunités publiées par les entreprises vérifiées de Linktence.</p>
     @forelse($offers as $offer)
         <div style="padding:18px 0;border-top:1px solid #e4e8f0">
             <h2>{{ $offer->title }}</h2>
