@@ -62,7 +62,7 @@ Route::middleware(['auth', 'account.active'])->group(function () {
         return back()->with('status', 'verification-link-sent');
     })->middleware('throttle:6,1')->name('verification.send');
 
-    Route::post('/deconnexion', [AuthController::class, 'logout'])->name('logout');
+    Route::post('/deconnexion', [AuthController::class, 'logout'])->name('logout');\n\n    Route::get('/compte/suppression', [AccountDeletionController::class, 'show'])->middleware('verified')->name('account.deletion.show');\n    Route::post('/compte/entreprises/{company}/transfert', [AccountDeletionController::class, 'transferOwnership'])->whereNumber('company')->middleware(['verified', 'throttle:5,1'])->name('account.company.transfer');\n    Route::post('/compte/entreprises/{company}/fermer', [AccountDeletionController::class, 'closeCompany'])->whereNumber('company')->middleware(['verified', 'throttle:5,1'])->name('account.company.close');\n    Route::delete('/compte', [AccountDeletionController::class, 'destroy'])->middleware(['verified', 'throttle:3,1'])->name('account.destroy');
 
     Route::get('/candidat/tableau-de-bord', [AuthController::class, 'candidateDashboard'])->middleware('verified')
         ->name('candidate.dashboard');
