@@ -64,7 +64,7 @@ class CandidateLanguageAssessmentController extends Controller
                     $absolutePath = Storage::disk($disk)->path($storedPath);
                     @chmod(dirname($absolutePath), 0700);
                     @chmod($absolutePath, 0600);
-                    app(\\App\\Services\\PrivateLocalStorage::class)->assertFile($disk, $storedPath, 500);
+                    app(\App\Services\PrivateLocalStorage::class)->assertFile($disk, $storedPath, 500);
                     $paths[$slot] = $storedPath;
 
                     if (is_string($previousPath) && $previousPath !== '' && $previousPath !== $storedPath) {
