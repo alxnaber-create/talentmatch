@@ -78,6 +78,33 @@ class PrivateCvStorageTest extends TestCase
         $this->assertDatabaseCount('candidate_documents', 0);
     }
 
+    public function test_candidate_cannot_delete_a_cv_from_a_public_storage_disk(): void
+    {
+        Storage::fake('public');
+        config(['talentmatch.private_cv_disk' => 'local']);
+        [$user, $profile] = $this->candidate();
+        $path = 'candidate-cvs/' . $profile->id . '/exposed.pdf';
+        Storage::disk('public')->put($path, 'must remain untouched');
+
+        $document = CandidateDocument::create([
+            'candidate_profile_id' => $profile->id,
+            'document_type' => 'cv',
+            'original_disk' => 'public',
+            'original_path' => $path,
+            'original_filename' => 'cv.pdf',
+            'mime_type' => 'application/pdf',
+            'size_bytes' => 20,
+            'processing_status' => 'review_required',
+        ]);
+
+        $this->actingAs($user)
+            ->delete(route('candidate.documents.destroy', $document->id))
+            ->assertNotFound();
+
+        $this->assertTrue(Storage::disk('public')->exists($path));
+        $this->assertDatabaseHas('candidate_documents', ['id' => $document->id]);
+    }
+
     public function test_private_storage_helper_rejects_a_root_inside_public_storage(): void
     {
         $root = storage_path('app/public/linktence-private-test');
