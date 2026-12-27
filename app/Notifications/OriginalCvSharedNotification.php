@@ -14,7 +14,7 @@ class OriginalCvSharedNotification extends Notification
         public readonly string $companyName,
         public readonly string $jobTitle,
         public readonly mixed $expiresAt,
-        public readonly string $locale = 'fr',
+        public readonly string $recipientLocale = 'fr',
     ) {}
 
     public function via(object $notifiable): array
@@ -24,7 +24,7 @@ class OriginalCvSharedNotification extends Notification
 
     public function toMail(object $notifiable): MailMessage
     {
-        $locale = in_array($this->locale, ['fr', 'en', 'de', 'es'], true) ? $this->locale : 'en';
+        $locale = in_array($this->recipientLocale, ['fr', 'en', 'de', 'es'], true) ? $this->locale : 'en';
         $expiry = $this->expiresAt
             ? \Illuminate\Support\Carbon::parse($this->expiresAt)->locale($locale)->translatedFormat('d F Y H:i')
             : __('notifications.expires', [], $locale);
