@@ -183,7 +183,7 @@ class AccountDeletionService
             if (
                 $record->status === 'processing'
                 && $record->processing_started_at
-                && now()->parse($record->processing_started_at)->greaterThan($staleBefore)
+                && \Illuminate\Support\Carbon::parse($record->processing_started_at)->greaterThan($staleBefore)
             ) {
                 return null;
             }
