@@ -218,7 +218,12 @@ class BillingService
         $interval = (string) ($stripeSubscription['metadata']['billing_interval'] ?? '');
         $company = Company::find($companyId);
 
-        if (!$company || !isset(config('talentmatch.billing.plans')[$plan]) || $plan === 'free') {
+        if (
+            !$company
+            || !isset(config('talentmatch.billing.plans')[$plan])
+            || $plan === 'free'
+            || !in_array($interval, ['monthly', 'yearly'], true)
+        ) {
             return;
         }
 
@@ -229,6 +234,9 @@ class BillingService
         }
 
         $incomingSubscriptionId = (string) ($stripeSubscription['id'] ?? '');
+        if ($incomingSubscriptionId === '') {
+            return;
+        }
         $currentSubscription = CompanySubscription::where('company_id', $company->id)->first();
         if (
             $currentSubscription
