@@ -168,88 +168,137 @@ class AccountDeletionService
 
     public function processRecord(int $recordId): bool
     {
-        // Serialize cleanup attempts so a web request and the hourly scheduler
-        // cannot process or overwrite the same deletion record concurrently.
-        return DB::transaction(function () use ($recordId): bool {
+        $token = (string) Str::uuid();
+        $record = DB::transaction(function () use ($recordId, $token) {
             $record = DB::table('account_deletion_records')
                 ->where('id', $recordId)
                 ->lockForUpdate()
                 ->first();
 
             if (!$record || $record->status === 'completed') {
-                return true;
+                return null;
             }
 
-            $files = json_decode($record->file_paths ?: '[]', true);
-            $failures = [];
-
-            if (!is_array($files)) {
-                $files = [];
-                $failures[] = 'La liste des fichiers à supprimer est illisible et nécessite une vérification manuelle.';
+            $staleBefore = now()->subHour();
+            if (
+                $record->status === 'processing'
+                && $record->processing_started_at
+                && now()->parse($record->processing_started_at)->greaterThan($staleBefore)
+            ) {
+                return null;
             }
 
-            foreach ($files as $file) {
-                if (!is_array($file)) {
-                    $failures[] = 'Une référence de fichier invalide nécessite une vérification manuelle.';
-                    continue;
-                }
-
-                $disk = $file['disk'] ?? null;
-                $path = $file['path'] ?? null;
-                if (!is_string($disk) || !is_string($path) || $path === '') {
-                    $failures[] = 'Une référence de fichier incomplète nécessite une vérification manuelle.';
-                    continue;
-                }
-
-                try {
-                    $diskConfig = config("filesystems.disks.{$disk}");
-                    $normalizedPath = str_replace(chr(92), '/', $path);
-                    if (
-                        !is_array($diskConfig)
-                        || ($diskConfig['driver'] ?? null) !== 'local'
-                        || !is_string($diskConfig['root'] ?? null)
-                        || $normalizedPath === ''
-                        || str_starts_with($normalizedPath, '/')
-                        || str_contains($normalizedPath, chr(0))
-                        || count(array_intersect(['.', '..'], explode('/', $normalizedPath))) > 0
-                    ) {
-                        $failures[] = 'Un chemin de fichier non local ou non sûr nécessite une vérification manuelle.';
-                        continue;
-                    }
-
-                    $storage = Storage::disk($disk);
-                    if ($storage->exists($normalizedPath) && !$storage->delete($normalizedPath)) {
-                        $failures[] = 'La suppression d’un fichier local a échoué.';
-                    }
-                } catch (Throwable) {
-                    // Do not write raw exception messages to the database or
-                    // application logs: storage errors may expose private paths.
-                    $failures[] = 'Une erreur technique a empêché la suppression complète des fichiers.';
-                }
+            if (!in_array($record->status, ['pending', 'processing'], true)) {
+                return null;
             }
 
-            $complete = $failures === [];
             DB::table('account_deletion_records')->where('id', $recordId)->update([
-                'status' => $complete ? 'completed' : 'pending',
-                'file_paths' => $complete ? null : $record->file_paths,
-                'failure_details' => $complete ? null : implode(' ', array_unique($failures)),
-                'completed_at' => $complete ? now() : null,
+                'status' => 'processing',
+                'processing_token' => $token,
+                'processing_started_at' => now(),
                 'updated_at' => now(),
             ]);
 
-            return $complete;
+            return $record;
+        });
+
+        if (!$record) {
+            $status = DB::table('account_deletion_records')->where('id', $recordId)->value('status');
+            return $status === 'completed';
+        }
+
+        // Storage I/O deliberately happens outside any database transaction.
+        // If the process crashes after deleting a file, retrying is safe because
+        // a missing file is treated as already deleted.
+        $files = json_decode($record->file_paths ?: '[]', true);
+        $failures = [];
+
+        if (!is_array($files)) {
+            $files = [];
+            $failures[] = 'La liste des fichiers à supprimer est illisible et nécessite une vérification manuelle.';
+        }
+
+        foreach ($files as $file) {
+            if (!is_array($file)) {
+                $failures[] = 'Une référence de fichier invalide nécessite une vérification manuelle.';
+                continue;
+            }
+
+            $disk = $file['disk'] ?? null;
+            $path = $file['path'] ?? null;
+            if (!is_string($disk) || !is_string($path) || $path === '') {
+                $failures[] = 'Une référence de fichier incomplète nécessite une vérification manuelle.';
+                continue;
+            }
+
+            try {
+                $diskConfig = config("filesystems.disks.{$disk}");
+                $normalizedPath = str_replace(chr(92), '/', $path);
+                if (
+                    !is_array($diskConfig)
+                    || ($diskConfig['driver'] ?? null) !== 'local'
+                    || !is_string($diskConfig['root'] ?? null)
+                    || $normalizedPath === ''
+                    || str_starts_with($normalizedPath, '/')
+                    || str_contains($normalizedPath, chr(0))
+                    || count(array_intersect(['.', '..'], explode('/', $normalizedPath))) > 0
+                ) {
+                    $failures[] = 'Un chemin de fichier non local ou non sûr nécessite une vérification manuelle.';
+                    continue;
+                }
+
+                $storage = Storage::disk($disk);
+                if ($storage->exists($normalizedPath) && !$storage->delete($normalizedPath)) {
+                    $failures[] = 'La suppression d’un fichier local a échoué.';
+                }
+            } catch (Throwable) {
+                $failures[] = 'Une erreur technique a empêché la suppression complète des fichiers.';
+            }
+        }
+
+        $complete = $failures === [];
+
+        return DB::transaction(function () use ($recordId, $token, $record, $complete, $failures): bool {
+            $updated = DB::table('account_deletion_records')
+                ->where('id', $recordId)
+                ->where('status', 'processing')
+                ->where('processing_token', $token)
+                ->update([
+                    'status' => $complete ? 'completed' : 'pending',
+                    'file_paths' => $complete ? null : $record->file_paths,
+                    'failure_details' => $complete ? null : implode(' ', array_unique($failures)),
+                    'processing_token' => null,
+                    'processing_started_at' => null,
+                    'completed_at' => $complete ? now() : null,
+                    'updated_at' => now(),
+                ]);
+
+            return $complete && $updated === 1;
         });
     }
 
     public function retryPending(): int
     {
-        $records = DB::table('account_deletion_records')->where('status', 'pending')->orderBy('id')->limit(100)->pluck('id');
+        $staleBefore = now()->subHour();
+        $records = DB::table('account_deletion_records')
+            ->where(function ($query) use ($staleBefore) {
+                $query->where('status', 'pending')
+                    ->orWhere(function ($query) use ($staleBefore) {
+                        $query->where('status', 'processing')
+                            ->where('processing_started_at', '<=', $staleBefore);
+                    });
+            })
+            ->orderBy('id')
+            ->limit(100)
+            ->pluck('id');
+
         $completed = 0;
         foreach ($records as $recordId) {
             if ($this->processRecord((int) $recordId)) {
                 $completed++;
             }
         }
+
         return $completed;
     }
 }
