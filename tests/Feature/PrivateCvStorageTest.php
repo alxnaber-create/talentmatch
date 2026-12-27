@@ -96,6 +96,39 @@ class PrivateCvStorageTest extends TestCase
         File::deleteDirectory($root);
     }
 
+    public function test_private_storage_rejects_symlink_that_escapes_the_private_root(): void
+    {
+        $root = storage_path('app/linktence-private-root-test');
+        $outside = storage_path('app/linktence-outside-test.txt');
+        File::ensureDirectoryExists($root);
+        File::put($outside, 'outside private root');
+        $link = $root . DIRECTORY_SEPARATOR . 'linked-secret.txt';
+
+        if (! @symlink($outside, $link)) {
+            File::delete($outside);
+            File::deleteDirectory($root);
+            $this->markTestSkipped('Symlinks are unavailable in this test environment.');
+        }
+
+        config([
+            'filesystems.disks.symlink_test' => [
+                'driver' => 'local',
+                'root' => $root,
+                'serve' => false,
+                'throw' => false,
+            ],
+        ]);
+
+        try {
+            $this->expectException(\\Symfony\\Component\\HttpKernel\\Exception\\NotFoundHttpException::class);
+            app(\\App\\Services\\PrivateLocalStorage::class)->assertFile('symlink_test', 'linked-secret.txt');
+        } finally {
+            File::delete($link);
+            File::delete($outside);
+            File::deleteDirectory($root);
+        }
+    }
+
     public function test_docx_extractor_rejects_oversized_xml_before_decompression(): void
     {
         if (!class_exists(ZipArchive::class)) {
