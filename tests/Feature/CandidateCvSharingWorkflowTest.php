@@ -128,6 +128,33 @@ class CandidateCvSharingWorkflowTest extends TestCase
         $response->assertForbidden();
     }
 
+    public function test_original_cv_grant_must_match_the_application_candidate_profile(): void
+    {
+        [$company, $recruiter, $profile, $application] = $this->fixture(true);
+        app(CvSharingService::class)->registerInterest($application, $company->id, $recruiter->id);
+
+        $otherUser = User::create([
+            'name' => 'Other Candidate',
+            'email' => 'other-candidate-grant@example.test',
+            'password' => 'password',
+            'account_type' => 'candidate',
+        ]);
+        $otherProfile = CandidateProfile::create([
+            'user_id' => $otherUser->id,
+            'public_id' => 'FR654321',
+            'native_language' => 'fr',
+            'visibility' => 'private',
+        ]);
+
+        DB::table('candidate_cv_access_grants')
+            ->where('application_id', $application->id)
+            ->update(['candidate_profile_id' => $otherProfile->id]);
+
+        $this->actingAs($recruiter)
+            ->get(route('recruiter.applications.cv-original', $application->id))
+            ->assertForbidden();
+    }
+
     public function test_withdrawing_consent_revokes_active_grants_and_blocks_download(): void
     {
         [$company, $recruiter, $profile, $application] = $this->fixture(true);
