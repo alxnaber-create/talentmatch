@@ -51,7 +51,6 @@ class AccountDeletionController extends Controller
         $requestId = DB::transaction(function () use ($companyItem, $successor, $request, $token) {
             DB::table('company_ownership_transfer_requests')
                 ->where('company_id', $companyItem->id)
-                ->whereNull('accepted_at')
                 ->delete();
 
             return DB::table('company_ownership_transfer_requests')->insertGetId([
@@ -126,7 +125,6 @@ class AccountDeletionController extends Controller
             abort_unless($pending, 404);
             abort_unless((int) $pending->to_user_id === (int) $request->user()->id, 403);
             abort_unless(hash_equals($pending->token_hash, hash('sha256', $token)), 403);
-            abort_if($pending->accepted_at !== null, 409, 'Cette demande a déjà été traitée.');
             abort_if(now()->greaterThanOrEqualTo($pending->expires_at), 410, 'Cette demande de transfert a expiré.');
 
             $item = Company::query()->whereKey($pending->company_id)->lockForUpdate()->firstOrFail();
@@ -154,16 +152,7 @@ class AccountDeletionController extends Controller
                 ->where('created_by', $pending->from_user_id)
                 ->update(['created_by' => $successor->id, 'updated_at' => now()]);
 
-            DB::table('company_ownership_transfer_requests')
-                ->where('company_id', $item->id)
-                ->whereNull('accepted_at')
-                ->where('id', '!=', $pending->id)
-                ->delete();
-
-            DB::table('company_ownership_transfer_requests')->where('id', $pending->id)->update([
-                'accepted_at' => now(),
-                'updated_at' => now(),
-            ]);
+            DB::table('company_ownership_transfer_requests')->where('company_id', $item->id)->delete();
 
             DB::table('audit_logs')->insert([
                 'actor_user_id' => $successor->id,
@@ -171,10 +160,7 @@ class AccountDeletionController extends Controller
                 'action' => 'company.ownership_transfer_accepted',
                 'subject_type' => 'company',
                 'subject_id' => $item->id,
-                'metadata' => json_encode([
-                    'previous_owner_user_id' => (int) $pending->from_user_id,
-                    'new_owner_user_id' => $successor->id,
-                ], JSON_THROW_ON_ERROR),
+                'metadata' => json_encode(['successor_confirmed' => true], JSON_THROW_ON_ERROR),
                 'created_at' => now(),
             ]);
         });
@@ -216,7 +202,7 @@ class AccountDeletionController extends Controller
             DB::table('company_invitations')->where('company_id', $item->id)->whereNull('revoked_at')
                 ->update(['revoked_at' => now(), 'updated_at' => now()]);
             DB::table('company_members')->where('company_id', $item->id)->update(['status' => 'inactive', 'updated_at' => now()]);
-            DB::table('company_ownership_transfer_requests')->where('company_id', $item->id)->whereNull('accepted_at')->delete();
+            DB::table('company_ownership_transfer_requests')->where('company_id', $item->id)->delete();
 
             DB::table('audit_logs')->insert([
                 'actor_user_id' => $request->user()->id,
