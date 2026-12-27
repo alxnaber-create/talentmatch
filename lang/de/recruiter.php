@@ -132,4 +132,10 @@ return [
     'published' => 'Veröffentlicht',
     'paused' => 'Pausiert',
     'closed' => 'Geschlossen',
+    'permanent' => 'Unbefristet',
+    'fixed_term' => 'Befristet',
+    'temporary' => 'Zeitarbeit',
+    'internship' => 'Praktikum',
+    'freelance' => 'Freiberuflich',
+    'withdrawn' => 'Zurückgezogen',
 ];
