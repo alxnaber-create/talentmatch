@@ -5,11 +5,21 @@
     <span class="pill">Espace recruteur · {{ $company->name }}</span>
     <h1 style="margin-top:14px">Scorecard de matching</h1>
     <p class="muted">{{ $item->candidateProfile->public_id }} · {{ $item->jobOffer->title }}</p>
+    @php
+        $scorecardBreakdown = collect($scorecard->breakdown ?? []);
+        $evaluatedCriteria = $scorecardBreakdown->where('status', '!=', 'unverified')->count();
+        $totalCriteria = $scorecardBreakdown->count();
+        $coveragePercent = $totalCriteria > 0 ? (int) round(($evaluatedCriteria / $totalCriteria) * 100) : 0;
+    @endphp
     <div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin:20px 0">
         <div style="font-size:42px;font-weight:800">{{ $scorecard->score }}<span style="font-size:18px">/100</span></div>
         <div><strong>Correspondance pondérée des critères évaluables</strong><p class="muted">Algorithme {{ $scorecard->algorithm_version }} · Calculé le {{ $scorecard->calculated_at->format('d/m/Y H:i') }}</p></div>
     </div>
     <p class="muted">Ce score est une aide à la lecture, pas une décision de recrutement. Aucun candidat n’est automatiquement écarté. Les critères non évaluables nécessitent une vérification humaine.</p>
+    <div class="hint" style="border:1px solid #e4e8f0;border-radius:10px;padding:12px 14px;margin:12px 0 20px">
+        <strong>Couverture de l’évaluation : {{ $evaluatedCriteria }} / {{ $totalCriteria }} critères ({{ $coveragePercent }} %).</strong>
+        <p style="margin:5px 0 0">Les critères non vérifiables automatiquement sont exclus du calcul du score. Un score élevé avec une couverture faible ne doit pas être interprété comme une forte adéquation globale. Vérifiez les critères restants manuellement.</p>
+    </div>
     <h2>Détail des critères</h2>
     @forelse($scorecard->breakdown as $criterion)
         <div style="padding:14px 0;border-top:1px solid #e4e8f0">
