@@ -247,9 +247,15 @@ class AccountDeletionService
                     continue;
                 }
 
+                $privateStorage = app(PrivateLocalStorage::class);
+                $privateStorage->assertDisk($disk, 404);
+
                 $storage = Storage::disk($disk);
-                if ($storage->exists($normalizedPath) && !$storage->delete($normalizedPath)) {
-                    $failures[] = 'La suppression d’un fichier local a échoué.';
+                if ($storage->exists($normalizedPath)) {
+                    $privateStorage->assertFile($disk, $normalizedPath, 404);
+                    if (!$storage->delete($normalizedPath)) {
+                        $failures[] = 'La suppression d’un fichier local a échoué.';
+                    }
                 }
             } catch (Throwable) {
                 $failures[] = 'Une erreur technique a empêché la suppression complète des fichiers.';
