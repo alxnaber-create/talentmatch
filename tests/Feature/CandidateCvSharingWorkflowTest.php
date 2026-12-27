@@ -212,7 +212,7 @@ class CandidateCvSharingWorkflowTest extends TestCase
         $this->assertNotNull($grant->revoked_at);
         $this->actingAs($recruiter)
             ->get(route('recruiter.applications.cv-original', $application->id))
-            ->assertForbidden();
+            ->assertNotFound();
     }
 
     public function test_anonymized_cv_is_downloadable_only_when_published_for_that_exact_application(): void
