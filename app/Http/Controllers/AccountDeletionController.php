@@ -86,7 +86,7 @@ class AccountDeletionController extends Controller
                 'Annulez d’abord l’abonnement dans le portail de facturation et attendez la confirmation Stripe avant de fermer l’entreprise.');
 
             $platformAdmin = User::query()->where('account_type', 'admin')->where('status', 'active')
-                ->whereKeyNot($request->user()->id)->orderBy('id')->first();
+                ->where('id', '!=', $request->user()->id)->orderBy('id')->first();
             abort_unless($platformAdmin, 409, 'La fermeture nécessite un compte administrateur actif. Contactez le support Linktence.');
 
             $item->update(['status' => 'closed', 'created_by' => $platformAdmin->id]);
