@@ -5,7 +5,7 @@ return [
     |--------------------------------------------------------------------------
     | Administrative access
     |--------------------------------------------------------------------------
-    | Set TALENTMATCH_ADMIN_EMAILS in Laravel Cloud to a comma-separated list
+    | Set the legacy TALENTMATCH_ADMIN_EMAILS variable in Laravel Cloud to a comma-separated list of Linktence administrator addresses
     | of trusted administrator email addresses. Never expose admin signup.
     */
     'admin_emails' => array_values(array_filter(array_map(

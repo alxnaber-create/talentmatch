@@ -2,7 +2,7 @@
 @section('title', 'Abonnement et facturation')
 @section('content')
 <div class="card">
-    <span class="pill">TalentMatch · Facturation</span>
+    <span class="pill">Linktence · Facturation</span>
     <h1 style="margin-top:14px">Abonnement de {{ $company->name }}</h1>
     <p class="muted">L’abonnement est rattaché à votre entreprise et couvre l’ensemble de son équipe.</p>
 

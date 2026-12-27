@@ -1,4 +1,4 @@
-# TalentMatch — back-office administrateur
+# Linktence — back-office administrateur
 
 ## Accès
 - URL : \`/admin\`

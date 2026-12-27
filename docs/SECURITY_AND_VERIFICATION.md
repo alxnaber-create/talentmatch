@@ -1,4 +1,4 @@
-# TalentMatch — vérification e-mail et entreprises
+# Linktence — vérification e-mail et entreprises
 
 ## Vérification d'adresse e-mail
 Les utilisateurs implémentent désormais le contrat Laravel \`MustVerifyEmail\`.

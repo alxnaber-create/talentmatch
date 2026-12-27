@@ -1,7 +1,7 @@
 {
-  "name": "talentmatch/platform",
+  "name": "linktence/platform",
   "type": "project",
-  "description": "TalentMatch multilingual recruitment ATS",
+  "description": "Linktence multilingual recruitment ATS",
   "keywords": [
     "laravel",
     "ats",

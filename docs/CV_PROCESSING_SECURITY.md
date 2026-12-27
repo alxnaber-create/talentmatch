@@ -1,4 +1,4 @@
-# TalentMatch — traitement local et sécurisé des CV
+# Linktence — traitement local et sécurisé des CV
 
 ## Règle de sécurité
 

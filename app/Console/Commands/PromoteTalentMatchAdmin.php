@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 class PromoteTalentMatchAdmin extends Command
 {
     protected $signature = 'talentmatch:make-admin {email : Existing verified account email}';
-    protected $description = 'Promote an existing verified TalentMatch account to administrator';
+    protected $description = 'Promote an existing verified Linktence account to administrator';
 
     public function handle(): int
     {

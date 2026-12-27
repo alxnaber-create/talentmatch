@@ -90,7 +90,7 @@ class AuthController extends Controller
         $request->session()->regenerate();
         $user->sendEmailVerificationNotification();
 
-        return redirect()->route('verification.notice')->with('status', 'Compte candidat créé. Votre identifiant TalentMatch est ' . $profile->public_id . '. Un lien de vérification vient de vous être envoyé.');
+        return redirect()->route('verification.notice')->with('status', 'Compte candidat créé. Votre identifiant Linktence est ' . $profile->public_id . '. Un lien de vérification vient de vous être envoyé.');
     }
 
     public function registerRecruiter(Request $request): RedirectResponse
